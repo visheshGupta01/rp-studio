@@ -18,6 +18,7 @@ import {
   Gauge,
   Ghost,
   History,
+  Image as ImageIcon,
   Layers3,
   Menu,
   MessageCircle,
@@ -37,12 +38,14 @@ import { useUiStore } from "./store/ui-store";
 import { config } from "./lib/config";
 import { api } from "./lib/api";
 import { ApiLibraryPage, ApiMemoryPage, ApiChatPage, ApiHistoryPage, ApiWorldStatePage } from "./features/WorkspacePages";
+import { ImageStudioPage } from "./features/ImageStudioPage";
 
 const navigation = [
   { label: "Overview", path: "/", icon: Gauge, section: "WORKSPACE" },
   { label: "Characters", path: "/characters", icon: Users },
   { label: "Scenarios", path: "/scenarios", icon: Film },
   { label: "Chat", path: "/chat", icon: MessageCircle },
+  { label: "Image Studio", path: "/images", icon: ImageIcon },
   { label: "Memories", path: "/memories", icon: Brain, section: "STORY DATA" },
   { label: "World state", path: "/world-state", icon: Layers3 },
   { label: "History", path: "/history", icon: History },
@@ -69,7 +72,7 @@ const pageMeta: Record<string, { eyebrow: string; title: string; description: st
     title: "The conversation",
     description: "Choose a scenario and character, then continue your story with persistent backend-managed history.",
   },
-  "/memories": {
+  "/images": {\n    eyebrow: "VISUAL STORYTELLING",\n    title: "Image Studio",\n    description: "Generate scenes and portraits with consistent character references.",\n  },\n  "/memories": {
     eyebrow: "LONG-TERM CONTEXT",
     title: "Memory studio",
     description: "Review the details and story context your roleplay sessions retain.",
@@ -183,7 +186,7 @@ function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/characters" element={<ApiLibraryPage kind="characters" />} />
               <Route path="/scenarios" element={<ApiLibraryPage kind="scenarios" />} />
-              <Route path="/chat" element={<ApiChatPage />} />
+              <Route path="/chat" element={<ApiChatPage />} />\n              <Route path="/images" element={<ImageStudioPage />} />
               <Route path="/memories" element={<ApiMemoryPage />} />
               <Route path="/world-state" element={<ApiWorldStatePage />} />
               <Route path="/history" element={<ApiHistoryPage />} />
