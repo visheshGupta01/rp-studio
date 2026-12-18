@@ -1,13 +1,16 @@
 import { config } from "./config";
 
-export type CharacterCreate = {
-  name: string; description?: string; appearance?: string; personality?: string;
-  speech_style?: string; background?: string; base_goals?: string;
-};
+export interface Character {
+  id: number; name: string; description: string; appearance: string; personality: string;
+  speech_style: string; background: string; base_goals: string;
+}
+export interface Scenario {
+  id: number; name: string; description: string; world_rules: string;
+  location: string; current_time: string; created_at: string;
+}
+export type CharacterCreate = Omit<Character, "id"> & { name: string };
 export type CharacterUpdate = Partial<CharacterCreate>;
-export type ScenarioCreate = {
-  name: string; description?: string; world_rules?: string; location?: string; current_time?: string;
-};
+export type ScenarioCreate = Omit<Scenario, "id" | "created_at"> & { name: string };
 export type ScenarioUpdate = Partial<ScenarioCreate>;
 export type AddCharacter = {
   character_id: number; role?: string; current_mood?: string; current_outfit?: string;
@@ -17,6 +20,16 @@ export type CharacterStateUpdate = Partial<Omit<AddCharacter, "character_id">>;
 export type MemoryCreate = { character_id?: number | null; content: string; importance?: number };
 export type MemoryUpdate = { content?: string | null; importance?: number | null };
 export type MessageCreate = { character_id: number; message: string };
+export type MemoryType = "user_fact" | "character_fact" | "preference" | "relationship" | "event" | "promise" | "world_fact" | "secret" | "plan";
+export interface ExtractedMemory {
+  content: string; memory_type: MemoryType; source: "user" | "character" | "event" | "system";
+  importance: number; confidence: number;
+}
+export interface ChatResponse { response: string; new_memories: ExtractedMemory[] }
+export interface Message {
+  id: number; scenario_id: number; character_id: number | null;
+  role: "user" | "assistant"; content: string; created_at: string;
+}
 export type ResetScenario = { clear_messages?: boolean; clear_memories?: boolean; clear_world_state?: boolean };
 export type WorldStateUpdate = { value: string };
 
@@ -44,10 +57,10 @@ const body = (value: unknown): RequestInit => ({ method: "POST", body: JSON.stri
 const patch = (value: unknown): RequestInit => ({ method: "PATCH", body: JSON.stringify(value) });
 
 export const api = {
-  listCharacters: () => request<unknown[]>("/characters"),
+  listCharacters: () => request<Character[]>("/characters"),
   createCharacter: (data: CharacterCreate) => request<unknown>("/characters", body(data)),
   updateCharacter: (id: number, data: CharacterUpdate) => request<unknown>(`/characters/${id}`, patch(data)),
-  listScenarios: () => request<unknown[]>("/scenarios"),
+  listScenarios: () => request<Scenario[]>("/scenarios"),
   createScenario: (data: ScenarioCreate) => request<unknown>("/scenarios", body(data)),
   updateScenario: (id: number, data: ScenarioUpdate) => request<unknown>(`/scenarios/${id}`, patch(data)),
   addCharacter: (scenarioId: number, data: AddCharacter) => request<unknown>(`/scenarios/${scenarioId}/characters`, body(data)),
@@ -62,8 +75,8 @@ export const api = {
   updateWorldState: (scenarioId: number, key: string, data: WorldStateUpdate) =>
     request<unknown>(`/scenarios/${scenarioId}/world/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify(data) }),
   chat: (scenarioId: number, data: MessageCreate) =>
-    request<unknown>(`/scenarios/${scenarioId}/chat`, body(data)),
-  getHistory: (scenarioId: number) => request<unknown>(`/scenarios/${scenarioId}/history`),
+    request<ChatResponse>(`/scenarios/${scenarioId}/chat`, body(data)),
+  getHistory: (scenarioId: number) => request<Message[]>(`/scenarios/${scenarioId}/history`),
   resetScenario: (scenarioId: number, data: ResetScenario) =>
     request<unknown>(`/scenarios/${scenarioId}/reset`, body(data)),
 };
