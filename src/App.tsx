@@ -188,8 +188,8 @@ function App() {
 function Dashboard() {
   const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
   const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
-  const characterValue = characters.isLoading ? "…" : characters.isError ? "!" : String(characters.data.length);
-  const scenarioValue = scenarios.isLoading ? "…" : scenarios.isError ? "!" : String(scenarios.data.length);
+  const characterValue = characters.isLoading ? "…" : characters.isError ? "!" : String(characters.data?.length ?? 0);
+  const scenarioValue = scenarios.isLoading ? "…" : scenarios.isError ? "!" : String(scenarios.data?.length ?? 0);
   const libraryNote = characters.isError || scenarios.isError ? "Check backend connection" : "Live API count";
   return (
     <div className="dashboard-content">
