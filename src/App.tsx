@@ -72,7 +72,12 @@ const pageMeta: Record<string, { eyebrow: string; title: string; description: st
     title: "The conversation",
     description: "Choose a scenario and character, then continue your story with persistent backend-managed history.",
   },
-  "/images": {\n    eyebrow: "VISUAL STORYTELLING",\n    title: "Image Studio",\n    description: "Generate scenes and portraits with consistent character references.",\n  },\n  "/memories": {
+  "/images": {
+    eyebrow: "VISUAL STORYTELLING",
+    title: "Image Studio",
+    description: "Generate scenes and portraits with consistent character references.",
+  },
+  "/memories": {
     eyebrow: "LONG-TERM CONTEXT",
     title: "Memory studio",
     description: "Review the details and story context your roleplay sessions retain.",
@@ -186,7 +191,8 @@ function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/characters" element={<ApiLibraryPage kind="characters" />} />
               <Route path="/scenarios" element={<ApiLibraryPage kind="scenarios" />} />
-              <Route path="/chat" element={<ApiChatPage />} />\n              <Route path="/images" element={<ImageStudioPage />} />
+              <Route path="/chat" element={<ApiChatPage />} />
+              <Route path="/images" element={<ImageStudioPage />} />
               <Route path="/memories" element={<ApiMemoryPage />} />
               <Route path="/world-state" element={<ApiWorldStatePage />} />
               <Route path="/history" element={<ApiHistoryPage />} />
