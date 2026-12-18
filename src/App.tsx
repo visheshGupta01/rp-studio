@@ -67,7 +67,7 @@ const pageMeta: Record<string, { eyebrow: string; title: string; description: st
   "/chat": {
     eyebrow: "LIVE SESSION",
     title: "The conversation",
-    description: "An immersive space for your next scene. Your sessions will appear here when connected.",
+    description: "Choose a scenario and character, then continue your story with persistent backend-managed history.",
   },
   "/memories": {
     eyebrow: "LONG-TERM CONTEXT",
@@ -202,13 +202,13 @@ function Dashboard() {
         <div className="welcome-content">
           <div className="banner-kicker"><Sparkles size={13} /> A WORLD OF YOUR OWN</div>
           <h2>Every great story<br /><span>has a beginning.</span></h2>
-          <p>Your creative space is ready. Connect your local engine to bring your characters, worlds, and conversations into focus.</p>
+          <p>{backend.isSuccess ? "Your local engine is responding. Explore your characters, worlds, and conversations." : backend.isError ? "Your workspace is ready. Start your private FastAPI service or check its connection to load your stories." : "Your creative space is ready. Checking the private engine connection…"}</p>
           <div className="banner-actions"><NavLink to="/characters" className="button button-primary">Explore workspace <ArrowRight size={15} /></NavLink><NavLink to="/scenarios" className="button button-quiet">Browse scenarios</NavLink></div>
         </div>
         <div className="banner-art" aria-hidden="true">
           <div className="art-ring ring-a" /><div className="art-ring ring-b" /><div className="art-center"><Ghost size={39} strokeWidth={1.1} /></div>
           <div className="art-chip chip-top"><AudioLines size={14} /> STORY ENGINE</div>
-          <div className="art-chip chip-bottom"><span className="status-dot status-idle" /> AWAITING CONNECTION</div>
+          <div className="art-chip chip-bottom"><span className={`status-dot ${backend.isSuccess ? "status-online" : backend.isError ? "status-offline" : "status-idle"}`} /> {backend.isSuccess ? "ENGINE CONNECTED" : backend.isError ? "ENGINE OFFLINE" : "CHECKING ENGINE"}</div>
           <div className="art-star star-a">✳</div><div className="art-star star-b">✦</div>
         </div>
       </section>
