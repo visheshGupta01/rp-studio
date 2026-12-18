@@ -1,0 +1,69 @@
+import { config } from "./config";
+
+export type CharacterCreate = {
+  name: string; description?: string; appearance?: string; personality?: string;
+  speech_style?: string; background?: string; base_goals?: string;
+};
+export type CharacterUpdate = Partial<CharacterCreate>;
+export type ScenarioCreate = {
+  name: string; description?: string; world_rules?: string; location?: string; current_time?: string;
+};
+export type ScenarioUpdate = Partial<ScenarioCreate>;
+export type AddCharacter = {
+  character_id: number; role?: string; current_mood?: string; current_outfit?: string;
+  current_goals?: string; scenario_background?: string;
+};
+export type CharacterStateUpdate = Partial<Omit<AddCharacter, "character_id">>;
+export type MemoryCreate = { character_id?: number | null; content: string; importance?: number };
+export type MemoryUpdate = { content?: string | null; importance?: number | null };
+export type MessageCreate = { character_id: number; message: string };
+export type ResetScenario = { clear_messages?: boolean; clear_memories?: boolean; clear_world_state?: boolean };
+export type WorldStateUpdate = { value: string };
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) { super(message); this.name = "ApiError"; this.status = status; }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${config.apiBaseUrl.replace(/\/$/, "")}${path}`, {
+    ...init,
+    headers: { Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
+  });
+  const raw = await response.text();
+  let data: unknown = null;
+  if (raw) { try { data = JSON.parse(raw); } catch { data = raw; } }
+  if (!response.ok) {
+    const detail = typeof data === "object" && data !== null && "detail" in data
+      ? String((data as { detail: unknown }).detail) : `Request failed (${response.status})`;
+    throw new ApiError(detail, response.status);
+  }
+  return data as T;
+}
+const body = (value: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(value) });
+const patch = (value: unknown): RequestInit => ({ method: "PATCH", body: JSON.stringify(value) });
+
+export const api = {
+  listCharacters: () => request<unknown[]>("/characters"),
+  createCharacter: (data: CharacterCreate) => request<unknown>("/characters", body(data)),
+  updateCharacter: (id: number, data: CharacterUpdate) => request<unknown>(`/characters/${id}`, patch(data)),
+  listScenarios: () => request<unknown[]>("/scenarios"),
+  createScenario: (data: ScenarioCreate) => request<unknown>("/scenarios", body(data)),
+  updateScenario: (id: number, data: ScenarioUpdate) => request<unknown>(`/scenarios/${id}`, patch(data)),
+  addCharacter: (scenarioId: number, data: AddCharacter) => request<unknown>(`/scenarios/${scenarioId}/characters`, body(data)),
+  updateCharacterState: (scenarioId: number, characterId: number, data: CharacterStateUpdate) =>
+    request<unknown>(`/scenarios/${scenarioId}/characters/${characterId}`, patch(data)),
+  getMemories: (scenarioId: number) => request<unknown[]>(`/scenarios/${scenarioId}/memories`),
+  addMemory: (scenarioId: number, data: MemoryCreate) => request<unknown>(`/scenarios/${scenarioId}/memories`, body(data)),
+  updateMemory: (scenarioId: number, memoryId: number, data: MemoryUpdate) =>
+    request<unknown>(`/scenarios/${scenarioId}/memories/${memoryId}`, patch(data)),
+  deleteMemory: (scenarioId: number, memoryId: number) =>
+    request<unknown>(`/scenarios/${scenarioId}/memories/${memoryId}`, { method: "DELETE" }),
+  updateWorldState: (scenarioId: number, key: string, data: WorldStateUpdate) =>
+    request<unknown>(`/scenarios/${scenarioId}/world/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify(data) }),
+  chat: (scenarioId: number, data: MessageCreate) =>
+    request<unknown>(`/scenarios/${scenarioId}/chat`, body(data)),
+  getHistory: (scenarioId: number) => request<unknown>(`/scenarios/${scenarioId}/history`),
+  resetScenario: (scenarioId: number, data: ResetScenario) =>
+    request<unknown>(`/scenarios/${scenarioId}/reset`, body(data)),
+};
