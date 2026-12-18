@@ -20,6 +20,12 @@ The frontend API client is based on the OpenAPI JSON supplied in the project con
 | POST | `/scenarios/{scenario_id}/chat` | Send chat message |
 | GET | `/scenarios/{scenario_id}/history` | Read scenario history |
 | POST | `/scenarios/{scenario_id}/reset` | Selectively reset messages, memories, and/or world state |
+| POST | `/scenarios/{scenario_id}/images/generate` | Queue image generation (202 Accepted) |
+| GET | `/images/jobs/{job_id}` | Inspect an image-generation job |
+| GET | `/scenarios/{scenario_id}/images` | List images for a scenario |
+| GET | `/images/{image_id}/file` | Retrieve image bytes |
+| DELETE | `/images/{image_id}` | Delete an image |
+| PUT/GET/DELETE | `/characters/{character_id}/reference` | Set, inspect, or clear a character reference image |
 
 ## Confirmed response shapes
 
@@ -31,6 +37,14 @@ The frontend uses the concrete response examples supplied after the original Ope
 - `GET /scenarios/{scenario_id}/history` returns chronological `Message[]` records with `id`, `scenario_id`, `character_id`, `role`, `content`, and `created_at`. Empty history is an empty array; a missing scenario returns 404.
 - Chat is non-streaming. The backend owns conversation context; the frontend sends only the new message and refreshes history and saved memories after a successful turn.
 - The frontend does not expect `state_changes` in chat responses because the unified state analyzer is not yet integrated.
+
+## Image API response-schema limitation
+
+The supplied OpenAPI declares the image endpoints and the ImageGenerate request fields, but successful response schemas are empty objects ({ }). The API client therefore keeps job, image-list, and character-reference response payloads opaque rather than inventing fields. The image-file route is handled as binary data. A usable image gallery and asynchronous job-progress UI still require representative successful response bodies for:
+- POST /scenarios/{scenario_id}/images/generate (202 body, including the returned job identifier).
+- GET /images/jobs/{job_id} (status/progress and any generated image identifier).
+- GET /scenarios/{scenario_id}/images (image records and identifiers).
+- GET /characters/{character_id}/reference (reference record shape).
 
 ## Backend gaps visible in the supplied schema
 
