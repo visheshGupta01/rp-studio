@@ -38,13 +38,23 @@ The frontend uses the concrete response examples supplied after the original Ope
 - Chat is non-streaming. The backend owns conversation context; the frontend sends only the new message and refreshes history and saved memories after a successful turn.
 - The frontend does not expect `state_changes` in chat responses because the unified state analyzer is not yet integrated.
 
-## Image API response-schema limitation
+## Image generation contract
 
-The supplied OpenAPI declares the image endpoints and the ImageGenerate request fields, but successful response schemas are empty objects ({ }). The API client therefore keeps job, image-list, and character-reference response payloads opaque rather than inventing fields. The image-file route is handled as binary data. A usable image gallery and asynchronous job-progress UI still require representative successful response bodies for:
-- POST /scenarios/{scenario_id}/images/generate (202 body, including the returned job identifier).
-- GET /images/jobs/{job_id} (status/progress and any generated image identifier).
-- GET /scenarios/{scenario_id}/images (image records and identifiers).
-- GET /characters/{character_id}/reference (reference record shape).
+The image API's response examples are now integrated as typed frontend contracts:
+
+- POST /scenarios/{scenario_id}/images/generate returns HTTP 202 with job_id, status: queued, a backend-generated seed, model_used, and reference_image_id.
+- GET /images/jobs/{job_id} returns the complete job record. Status is queued, running, completed, or failed. Completed records include image_url; failed records include error.
+- GET /scenarios/{scenario_id}/images returns newest-first image job records, including unfinished and failed jobs.
+- GET /characters/{character_id}/reference returns the global canonical reference for a reusable character, with nullable reference_image_id and image_url.
+- PUT /characters/{character_id}/reference accepts { image_id }; DELETE clears the canonical reference.
+
+The Image Studio defaults to model: auto and sends steps: null so the backend applies model-specific defaults. Automatic selection uses FLUX.2 Klein when a canonical character reference exists and Z-Image Turbo otherwise. Explicit FLUX.2 Klein selection is blocked in the UI when no reference is available.
+
+Generation polling runs every 1.5 seconds and stops when the job reaches completed or failed. There is no percentage progress contract. Queued/running images are represented by status placeholders and are never rendered as image files. The scenario gallery refreshes while jobs remain active and after a generation request.
+
+Validation enforced by the UI: dimensions 512–1536, multiples of 16, maximum area 1,572,864 pixels; steps 4–20; custom mode requires a non-empty prompt. Manual seeds are restricted to JavaScript's safe integer range because JSON numbers cannot preserve every 63-bit backend seed exactly. Generation POSTs are not automatically retried.
+
+Image URLs are resolved against the configured FastAPI base URL. This repository currently uses direct API URLs, not a Vite /api proxy; if a proxy is introduced, image URL construction must be switched to the documented /api prefix alongside proxy configuration.
 
 ## Backend gaps visible in the supplied schema
 
