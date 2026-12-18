@@ -32,16 +32,52 @@ export interface Message {
 }
 export type ResetScenario = { clear_messages?: boolean; clear_memories?: boolean; clear_world_state?: boolean };
 export type WorldStateUpdate = { value: string };
-export type ImageGenerate = {
+export type ImageModel = "auto" | "z-image-turbo" | "flux-klein-4b";
+export type ImageMode = "portrait" | "scene" | "custom";
+export type ImageStatus = "queued" | "running" | "completed" | "failed";
+export type ImageGenerateRequest = {
   character_id: number;
-  model?: "auto" | "z-image-turbo" | "flux-klein-4b";
-  mode?: "portrait" | "scene" | "custom";
+  model?: ImageModel;
+  mode?: ImageMode;
   prompt?: string | null;
   width?: number;
   height?: number;
   steps?: number | null;
   seed?: number | null;
 };
+export interface ImageGenerateResponse {
+  job_id: string;
+  status: "queued";
+  seed: number;
+  model_used: Exclude<ImageModel, "auto">;
+  reference_image_id: number | null;
+}
+export interface GeneratedImage {
+  id: number;
+  scenario_id: number;
+  character_id: number;
+  job_id: string;
+  comfy_prompt_id: string | null;
+  mode: ImageMode;
+  prompt: string;
+  filename: string | null;
+  width: number;
+  height: number;
+  seed: number;
+  steps: number;
+  status: ImageStatus;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+  model_used: Exclude<ImageModel, "auto">;
+  reference_image_id: number | null;
+  image_url?: string;
+}
+export interface CharacterReference {
+  character_id: number;
+  reference_image_id: number | null;
+  image_url: string | null;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -118,12 +154,12 @@ export const api = {
   getHistory: (scenarioId: number) => request<Message[]>(`/scenarios/${scenarioId}/history`),
   resetScenario: (scenarioId: number, data: ResetScenario) =>
     request<unknown>(`/scenarios/${scenarioId}/reset`, body(data)),
-  generateImage: (scenarioId: number, data: ImageGenerate) =>
-    request<unknown>(`/scenarios/${scenarioId}/images/generate`, body(data)),
+  generateImage: (scenarioId: number, data: ImageGenerateRequest) =>
+    request<ImageGenerateResponse>(`/scenarios/${scenarioId}/images/generate`, body(data)),
   getImageJob: (jobId: string) =>
-    request<unknown>(`/images/jobs/${encodeURIComponent(jobId)}`),
+    request<GeneratedImage>(`/images/jobs/${encodeURIComponent(jobId)}`),
   listImages: (scenarioId: number) =>
-    request<unknown[]>(`/scenarios/${scenarioId}/images`),
+    request<GeneratedImage[]>(`/scenarios/${scenarioId}/images`),
   getImageFile: (imageId: number) =>
     requestBlob(`/images/${imageId}/file`),
   deleteImage: (imageId: number) =>
@@ -131,7 +167,7 @@ export const api = {
   setCharacterReference: (characterId: number, imageId: number) =>
     request<unknown>(`/characters/${characterId}/reference`, { method: "PUT", body: JSON.stringify({ image_id: imageId }) }),
   getCharacterReference: (characterId: number) =>
-    request<unknown>(`/characters/${characterId}/reference`),
+    request<CharacterReference>(`/characters/${characterId}/reference`),
   clearCharacterReference: (characterId: number) =>
     request<unknown>(`/characters/${characterId}/reference`, { method: "DELETE" }),
 };
