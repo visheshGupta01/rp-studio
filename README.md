@@ -4,7 +4,7 @@ A frontend application for immersive roleplay sessions, character and scenario m
 
 ## Project status
 
-The React frontend foundation and first FastAPI integration pass are implemented. Character/scenario list and create views, scenario memory management, chat submission, and scenario history now call the routes in the supplied OpenAPI document. The full product is not yet complete; see the API contract for missing backend capabilities and response-schema limitations.
+The React frontend foundation and the first end-to-end FastAPI integration workflows are implemented: character/scenario create and update, scenario cast assignment and state editing, non-streaming chat, history, memory create/read/update/delete, world-state writes, and selective scenario reset. The frontend is not yet fully verified against the live private backend; see the API contract for backend gaps and the remaining integration checks.
 
 ## Documentation
 
