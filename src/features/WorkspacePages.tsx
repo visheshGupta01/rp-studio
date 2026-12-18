@@ -221,6 +221,7 @@ export function ApiChatPage() {
   const [scenarioId,setScenarioId]=useState("");
   const [characterId,setCharacterId]=useState("");
   const [message,setMessage]=useState("");
+  const [latestReply,setLatestReply]=useState("");
   const [latestMemories,setLatestMemories]=useState<ExtractedMemory[]>([]);
   const scenarios=useQuery({queryKey:["scenarios"],queryFn:api.listScenarios});
   const characters=useQuery({queryKey:["characters"],queryFn:api.listCharacters});
@@ -228,7 +229,7 @@ export function ApiChatPage() {
   const send=useMutation({
     mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),
     onSuccess:async r=>{
-      setMessage(""); setLatestMemories(r.new_memories ?? []);
+      setMessage(""); setLatestReply(r.response); setLatestMemories(r.new_memories ?? []);
       const [, memoryResult] = await Promise.allSettled([
         client.invalidateQueries({queryKey:["history",scenarioId]}),
         api.getMemories(Number(scenarioId)),
@@ -242,7 +243,7 @@ export function ApiChatPage() {
   return <section className="panel api-chat-panel">
     <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestMemories([]);}} />
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestReply("");setLatestMemories([]);}} />
       <label className="api-field">Character<select value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
@@ -253,6 +254,7 @@ export function ApiChatPage() {
       {history.isLoading && <Notice>Loading conversation…</Notice>}
       {history.isError && <Notice error>{errorText(history.error)}</Notice>}
       {history.data?.length===0 && <div className="api-empty">No messages yet. Start the scene below.</div>}
+      {latestReply && !history.data?.some(item => item.role === "assistant" && item.content === latestReply) && <article className="rp-message rp-message-assistant rp-latest-reply"><div className="rp-message-meta"><strong>{characters.data?.find(character => String(character.id) === characterId)?.name ?? "Character"}</strong><span>Latest reply · history not yet updated</span></div><div className="rp-message-content"><ReactMarkdown>{latestReply}</ReactMarkdown></div></article>}
       {(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={characters.data?.find(character => character.id === m.character_id)?.name ?? (m.character_id ? `Character #${m.character_id}` : "Character")} />)}
       {history.data === undefined && !history.isLoading && !scenarioId && <div className="api-empty">Choose a scenario to load its conversation.</div>}
     </div>
