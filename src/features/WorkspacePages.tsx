@@ -234,5 +234,79 @@ export function ApiHistoryPage() {
     {scenarioId && history.data?.length===0 && <div className="api-empty">This scenario has no saved messages yet.</div>}
     <div className="rp-chat-thread rp-history-thread">{(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={`Character #${m.character_id ?? "—"}`} />)}</div>
     {!scenarioId && <div className="api-empty">Select a scenario to retrieve its history.</div>}
+    <ScenarioResetPanel scenarioId={scenarioId} onReset={() => history.refetch()} />
   </section>;
+}
+
+function ScenarioResetPanel({ scenarioId, onReset }: { scenarioId: string; onReset: () => void }) {
+  const client = useQueryClient();
+  const [clearMessages, setClearMessages] = useState(false);
+  const [clearMemories, setClearMemories] = useState(false);
+  const [clearWorldState, setClearWorldState] = useState(false);
+  const reset = useMutation({
+    mutationFn: () => api.resetScenario(Number(scenarioId), {
+      clear_messages: clearMessages,
+      clear_memories: clearMemories,
+      clear_world_state: clearWorldState,
+    }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["history", scenarioId] }),
+        client.invalidateQueries({ queryKey: ["memories", scenarioId] }),
+      ]);
+      onReset();
+      setClearMessages(false); setClearMemories(false); setClearWorldState(false);
+    },
+  });
+  const selected = [
+    clearMessages && "conversation messages",
+    clearMemories && "saved memories",
+    clearWorldState && "world-state entries",
+  ].filter(Boolean);
+  return <section className="panel api-form-panel rp-reset-panel">
+    <div className="panel-heading"><div><h3>Reset scenario data</h3><p>Destructive action · choose exactly what should be cleared.</p></div></div>
+    {!scenarioId && <div className="api-empty">Select a scenario above to enable reset controls.</div>}
+    <fieldset className="rp-reset-options" disabled={!scenarioId || reset.isPending}>
+      <label><input type="checkbox" checked={clearMessages} onChange={e => setClearMessages(e.target.checked)} /> Clear conversation messages</label>
+      <label><input type="checkbox" checked={clearMemories} onChange={e => setClearMemories(e.target.checked)} /> Clear saved memories</label>
+      <label><input type="checkbox" checked={clearWorldState} onChange={e => setClearWorldState(e.target.checked)} /> Clear world-state entries</label>
+    </fieldset>
+    <button className="button button-quiet" disabled={!scenarioId || selected.length === 0 || reset.isPending} onClick={() => {
+      const summary = selected.join(", ");
+      if (window.confirm(`Permanently clear ${summary} for this scenario? This cannot be undone.`)) reset.mutate();
+    }}>{reset.isPending ? "Resetting…" : "Reset selected data"}</button>
+    {reset.isError && <Notice error>{errorText(reset.error)}</Notice>}
+    {reset.isSuccess && <Notice>Selected scenario data was reset.</Notice>}
+  </section>;
+}
+
+
+export function ApiWorldStatePage() {
+  const [scenarioId, setScenarioId] = useState("");
+  const [key, setKey] = useState("");
+  const [value, setValue] = useState("");
+  const client = useQueryClient();
+  const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
+  const save = useMutation({
+    mutationFn: () => api.updateWorldState(Number(scenarioId), key.trim(), { value }),
+    onSuccess: () => { setKey(""); setValue(""); },
+  });
+  return <div className="api-workspace">
+    <section className="panel api-form-panel">
+      <div className="panel-heading"><div><h3>Update world state</h3><p>Save a single key/value entry to a scenario.</p></div></div>
+      <form className="api-form" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
+        <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v => { setScenarioId(v); save.reset(); }} />
+        <label>State key<input required value={key} onChange={e => setKey(e.target.value)} placeholder="e.g. current_weather" /></label>
+        <label>Value<textarea required rows={3} value={value} onChange={e => setValue(e.target.value)} placeholder="Describe the current value…" /></label>
+        <button className="button button-primary" disabled={!scenarioId || !key.trim() || !value.trim() || save.isPending}>{save.isPending ? "Saving…" : "Save world state"}</button>
+      </form>
+      {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
+      {save.isError && <Notice error>{errorText(save.error)}</Notice>}
+      {save.isSuccess && <Notice>World-state value saved for this scenario.</Notice>}
+    </section>
+    <section className="panel api-list-panel">
+      <div className="panel-heading"><div><h3>About world-state records</h3><p>Read access is not part of the supplied API contract.</p></div></div>
+      <p className="rp-muted-note">The backend currently exposes a PUT route for writing a known key, but no GET route for listing saved keys or values. This page therefore confirms writes without inventing or displaying records it cannot retrieve.</p>
+    </section>
+  </div>;
 }
