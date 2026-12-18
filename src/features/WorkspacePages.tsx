@@ -14,6 +14,10 @@ const idOf = (row: Row) => Number(row.id ?? row.character_id ?? row.scenario_id 
 const labelOf = (row: Row) => String(row.name ?? row.title ?? row.content ?? `Record #${idOf(row)}`);
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : error instanceof Error ? error.message : "Something went wrong.";
 
+function FieldError({ message }: { message?: string }) {
+  return message ? <span className="rp-field-error" role="alert">{message}</span> : null;
+}
+
 function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
   return <div role={error ? "alert" : "status"} className={error ? "api-notice api-error" : "api-notice"}>{children}</div>;
 }
@@ -79,16 +83,16 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
       <div className="panel-heading"><div><h3>Create {character ? "character" : "scenario"}</h3><p>Saved directly through your FastAPI backend.</p></div></div>
       <form className="api-form" noValidate onSubmit={handleSubmit(values => mutation.mutate(values))}>
         <label>Name<input {...register("name")} aria-invalid={Boolean(createErrors.name)} aria-describedby={createErrors.name ? "create-name-error" : undefined} placeholder={character ? "Character name" : "Scenario name"} />{createErrors.name && <span className="rp-field-error" id="create-name-error">{createErrors.name.message}</span>}</label>
-        <label>Description<textarea {...register("description")} rows={2} /></label>
-        <label>{character ? "Personality" : "World rules"}<textarea {...register("extra")} rows={2} /></label>
+        <label>Description<textarea {...register("description")} rows={2} /><FieldError message={createErrors.description?.message} /></label>
+        <label>{character ? "Personality" : "World rules"}<textarea {...register("extra")} rows={2} /><FieldError message={createErrors.extra?.message} /></label>
         {character ? <>
-          <label>Appearance<textarea rows={2} {...register("appearance")} /></label>
-          <label>Speech style<textarea rows={2} {...register("speechStyle")} /></label>
-          <label>Background<textarea rows={2} {...register("background")} /></label>
-          <label>Base goals<textarea rows={2} {...register("baseGoals")} /></label>
+          <label>Appearance<textarea rows={2} {...register("appearance")} /><FieldError message={createErrors.appearance?.message} /></label>
+          <label>Speech style<textarea rows={2} {...register("speechStyle")} /><FieldError message={createErrors.speechStyle?.message} /></label>
+          <label>Background<textarea rows={2} {...register("background")} /><FieldError message={createErrors.background?.message} /></label>
+          <label>Base goals<textarea rows={2} {...register("baseGoals")} /><FieldError message={createErrors.baseGoals?.message} /></label>
         </> : <>
-          <label>Location<input {...register("location")} /></label>
-          <label>Current time<input {...register("currentTime")} placeholder="e.g. Friday evening" /></label>
+          <label>Location<input {...register("location")} /><FieldError message={createErrors.location?.message} /></label>
+          <label>Current time<input {...register("currentTime")} placeholder="e.g. Friday evening" /><FieldError message={createErrors.currentTime?.message} /></label>
         </>}
         <button className="button button-primary" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : `Create ${character ? "character" : "scenario"}`}</button>
       </form>
