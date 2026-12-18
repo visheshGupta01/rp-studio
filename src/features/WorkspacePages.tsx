@@ -165,11 +165,18 @@ export function ApiMemoryPage() {
   const [scenarioId, setScenarioId] = useState("");
   const [content, setContent] = useState("");
   const [importance, setImportance] = useState("5");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const [editImportance, setEditImportance] = useState("5");
   const client = useQueryClient();
   const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
   const memories = useQuery({ queryKey: ["memories", scenarioId], queryFn: () => api.getMemories(Number(scenarioId)), enabled: Number(scenarioId) > 0 });
   const add = useMutation({ mutationFn: () => api.addMemory(Number(scenarioId), { content: content.trim(), importance: Number(importance) }), onSuccess: () => { setContent(""); client.invalidateQueries({ queryKey: ["memories", scenarioId] }); } });
   const del = useMutation({ mutationFn: (id: number) => api.deleteMemory(Number(scenarioId), id), onSuccess: () => client.invalidateQueries({ queryKey: ["memories", scenarioId] }) });
+  const edit = useMutation({
+    mutationFn: () => api.updateMemory(Number(scenarioId), editingId!, { content: editContent.trim(), importance: Number(editImportance) }),
+    onSuccess: () => { setEditingId(null); setEditContent(""); client.invalidateQueries({ queryKey: ["memories", scenarioId] }); },
+  });
   const data = rows(memories.data);
   return <div className="api-workspace">
     <section className="panel api-form-panel"><div className="panel-heading"><div><h3>Memory archive</h3><p>Choose a scenario to inspect its saved memories.</p></div></div>
@@ -185,7 +192,8 @@ export function ApiMemoryPage() {
     <section className="panel api-list-panel"><div className="panel-heading"><div><h3>Saved memories</h3><p>{memories.isLoading ? "Loading…" : `${data.length} records`}</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={() => memories.refetch()}>Refresh</button></div>
       {!scenarioId && <div className="api-empty">Select a scenario to load memories.</div>}
       {memories.isError && <Notice error>{errorText(memories.error)}</Notice>}
-      {data.map((m,i) => <article className="api-record" key={idOf(m) || i}><div><strong>{String(m.content ?? labelOf(m))}</strong><p>Importance: {String(m.importance ?? "—")}</p></div><button className="button button-quiet" onClick={() => { const id=idOf(m); if(id && confirm("Delete this memory?")) del.mutate(id); }} disabled={!idOf(m) || del.isPending}>Delete</button></article>)}
+      {data.map((m,i) => <article className="api-record" key={idOf(m) || i}><div><strong>{String(m.content ?? labelOf(m))}</strong><p>Importance: {String(m.importance ?? "—")}</p></div><div className="rp-record-actions"><button type="button" className="button button-quiet" disabled={!idOf(m) || editingId !== null} onClick={() => { setEditingId(idOf(m)); setEditContent(String(m.content ?? "")); setEditImportance(String(m.importance ?? 5)); edit.reset(); }}>Edit</button><button type="button" className="button button-quiet" onClick={() => { const id=idOf(m); if(id && window.confirm("Delete this memory? This cannot be undone.")) del.mutate(id); }} disabled={!idOf(m) || del.isPending}>Delete</button></div></article>)}
+      {editingId !== null && <form className="api-form rp-edit-form" onSubmit={e => { e.preventDefault(); edit.mutate(); }}><div className="panel-heading"><div><h3>Edit memory #{editingId}</h3><p>Update the saved content and importance.</p></div><button type="button" className="button button-quiet" onClick={() => setEditingId(null)}>Cancel</button></div><label>Memory content<textarea required rows={3} value={editContent} onChange={e => setEditContent(e.target.value)} /></label><label>Importance (1–10)<input type="number" min="1" max="10" required value={editImportance} onChange={e => setEditImportance(e.target.value)} /></label><button className="button button-primary" disabled={!editContent.trim() || Number(editImportance)<1 || Number(editImportance)>10 || edit.isPending}>{edit.isPending ? "Saving…" : "Save memory"}</button>{edit.isError && <Notice error>{errorText(edit.error)}</Notice>}</form>}
       {scenarioId && memories.isSuccess && data.length===0 && <div className="api-empty">No memories returned for this scenario.</div>}
       {del.isError && <Notice error>{errorText(del.error)}</Notice>}
     </section>
