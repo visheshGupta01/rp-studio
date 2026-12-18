@@ -258,7 +258,6 @@ export function ApiChatPage() {
       } else {
         setMemoryRefreshFailed(true);
       }
-      await history.refetch();
     },
   });
   return <section className="panel api-chat-panel">
