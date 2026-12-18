@@ -207,6 +207,7 @@ export function ApiMemoryPage() {
       {editingId !== null && <form className="api-form rp-edit-form" onSubmit={e => { e.preventDefault(); edit.mutate(); }}><div className="panel-heading"><div><h3>Edit memory #{editingId}</h3><p>Update the saved content and importance.</p></div><button type="button" className="button button-quiet" onClick={() => setEditingId(null)}>Cancel</button></div><label>Memory content<textarea required rows={3} value={editContent} onChange={e => setEditContent(e.target.value)} /></label><label>Importance (1–10)<input type="number" min="1" max="10" required value={editImportance} onChange={e => setEditImportance(e.target.value)} /></label><button className="button button-primary" disabled={!editContent.trim() || Number(editImportance)<1 || Number(editImportance)>10 || edit.isPending}>{edit.isPending ? "Saving…" : "Save memory"}</button>{edit.isError && <Notice error>{errorText(edit.error)}</Notice>}</form>}
       {scenarioId && memories.isSuccess && data.length===0 && <div className="api-empty">No memories returned for this scenario.</div>}
       {del.isError && <Notice error>{errorText(del.error)}</Notice>}
+      {del.isSuccess && <Notice>Memory deleted successfully.</Notice>}
     </section>
   </div>;
 }
@@ -317,6 +318,7 @@ function ScenarioResetPanel({ scenarioId, onReset }: { scenarioId: string; onRes
     <div className="panel-heading"><div><h3>Reset scenario data</h3><p>Destructive action · choose exactly what should be cleared.</p></div></div>
     {!scenarioId && <div className="api-empty">Select a scenario above to enable reset controls.</div>}
     <fieldset className="rp-reset-options" disabled={!scenarioId || reset.isPending}>
+      <legend>Choose data to clear</legend>
       <label><input type="checkbox" checked={clearMessages} onChange={e => setClearMessages(e.target.checked)} /> Clear conversation messages</label>
       <label><input type="checkbox" checked={clearMemories} onChange={e => setClearMemories(e.target.checked)} /> Clear saved memories</label>
       <label><input type="checkbox" checked={clearWorldState} onChange={e => setClearWorldState(e.target.checked)} /> Clear world-state entries</label>
