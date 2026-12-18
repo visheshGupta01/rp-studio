@@ -260,6 +260,7 @@ export function ApiHistoryPage() {
 }
 
 function ScenarioResetPanel({ scenarioId, onReset }: { scenarioId: string; onReset: () => void }) {
+  const client = useQueryClient();
   const [clearMessages, setClearMessages] = useState(false);
   const [clearMemories, setClearMemories] = useState(false);
   const [clearWorldState, setClearWorldState] = useState(false);
