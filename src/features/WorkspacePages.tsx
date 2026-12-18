@@ -158,6 +158,7 @@ function ScenarioCharacterManager() {
     {(scenarios.isError || characters.isError) && <Notice error>{errorText(scenarios.error ?? characters.error)}</Notice>}
     {selectedScenario && selectedCharacter && <>
       <div className="rp-assignment-divider" />
+      <p className="rp-muted-note">The API cannot check existing assignments. Use Add only for a character you have not already assigned; use the state editor below for an existing assignment.</p>
       <form className="api-form" onSubmit={e => { e.preventDefault(); add.mutate(); }}>
         <strong className="rp-subheading">Add {selectedCharacter.name} to {selectedScenario.name}</strong>
         <label>Scenario role<input value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Best friend" /></label>
