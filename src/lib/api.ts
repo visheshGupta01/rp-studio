@@ -118,4 +118,20 @@ export const api = {
   getHistory: (scenarioId: number) => request<Message[]>(`/scenarios/${scenarioId}/history`),
   resetScenario: (scenarioId: number, data: ResetScenario) =>
     request<unknown>(`/scenarios/${scenarioId}/reset`, body(data)),
+  generateImage: (scenarioId: number, data: ImageGenerate) =>
+    request<unknown>(`/scenarios/${scenarioId}/images/generate`, body(data)),
+  getImageJob: (jobId: string) =>
+    request<unknown>(`/images/jobs/${encodeURIComponent(jobId)}`),
+  listImages: (scenarioId: number) =>
+    request<unknown[]>(`/scenarios/${scenarioId}/images`),
+  getImageFile: (imageId: number) =>
+    requestBlob(`/images/${imageId}/file`),
+  deleteImage: (imageId: number) =>
+    request<unknown>(`/images/${imageId}`, { method: "DELETE" }),
+  setCharacterReference: (characterId: number, imageId: number) =>
+    request<unknown>(`/characters/${characterId}/reference`, { method: "PUT", body: JSON.stringify({ image_id: imageId }) }),
+  getCharacterReference: (characterId: number) =>
+    request<unknown>(`/characters/${characterId}/reference`),
+  clearCharacterReference: (characterId: number) =>
+    request<unknown>(`/characters/${characterId}/reference`, { method: "DELETE" }),
 };
