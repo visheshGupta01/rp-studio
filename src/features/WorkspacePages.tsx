@@ -123,7 +123,13 @@ function ScenarioCharacterManager() {
       current_outfit: stateOutfit || undefined, current_goals: stateGoals || undefined,
       scenario_background: stateBackground || undefined,
     }),
+    onSuccess: () => { setStateRole(""); setStateMood(""); setStateOutfit(""); setStateGoals(""); setStateBackground(""); },
   });
+  const clearCastFields = () => {
+    setRole(""); setMood(""); setOutfit(""); setGoals(""); setBackground("");
+    setStateRole(""); setStateMood(""); setStateOutfit(""); setStateGoals(""); setStateBackground("");
+    add.reset(); update.reset();
+  };
   const selectedScenario = scenarios.data?.find(s => String(s.id) === scenarioId);
   const selectedCharacter = characters.data?.find(ch => String(ch.id) === characterId);
   return <section className="panel api-form-panel rp-assignment-panel">
