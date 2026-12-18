@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { api, ApiError, type Character, type Scenario, type Message, type ExtractedMemory } from "../lib/api";
+import { api, ApiError, type Scenario, type Message, type ExtractedMemory } from "../lib/api";
 
 type Row = Record<string, unknown>;
 const rows = (value: unknown): Row[] => Array.isArray(value)
@@ -31,7 +31,7 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
   const client = useQueryClient();
   const character = kind === "characters";
   const queryKey = [kind];
-  const query = useQuery({ queryKey, queryFn: character ? api.listCharacters : api.listScenarios });
+  const query = useQuery({ queryKey, queryFn: async () => character ? await api.listCharacters() : await api.listScenarios() });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [extra, setExtra] = useState("");
