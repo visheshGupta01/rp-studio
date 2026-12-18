@@ -33,7 +33,7 @@ import {
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useUiStore } from "./store/ui-store";
 import { config } from "./lib/config";
-import { ApiLibraryPage, ApiMemoryPage, ApiChatPage, ApiHistoryPage } from "./features/WorkspacePages";
+import { ApiLibraryPage, ApiMemoryPage, ApiChatPage, ApiHistoryPage, ApiWorldStatePage } from "./features/WorkspacePages";
 
 const navigation = [
   { label: "Overview", path: "/", icon: Gauge, section: "WORKSPACE" },
@@ -171,7 +171,7 @@ function App() {
               <Route path="/scenarios" element={<ApiLibraryPage kind="scenarios" />} />
               <Route path="/chat" element={<ApiChatPage />} />
               <Route path="/memories" element={<ApiMemoryPage />} />
-              <Route path="/world-state" element={<DataPage kind="world" />} />
+              <Route path="/world-state" element={<ApiWorldStatePage />} />
               <Route path="/history" element={<ApiHistoryPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
