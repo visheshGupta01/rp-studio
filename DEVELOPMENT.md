@@ -9,14 +9,14 @@
 
 ## Install and run
 
-Once the frontend package manifest is added:
+Install dependencies and start the Vite development server:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Use the repository's actual scripts if they differ. Do not assume scripts exist until the package manifest is inspected.
+Run the configured production typecheck/build with `npm run build`.
 
 ## Environment configuration
 
