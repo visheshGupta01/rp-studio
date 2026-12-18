@@ -13,6 +13,16 @@ This repository contains the frontend product specification and integration guid
 - [Backend API contract and verification checklist](API_CONTRACT.md)
 - [Local development and configuration](DEVELOPMENT.md)
 
+## Run the frontend
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+The Vite development server prints its local URL in the terminal. The current UI is a backend-aware foundation: it intentionally displays empty/unconnected states until the real FastAPI contract is inspected and integrated.
+
 ## Technology direction
 
 - React, Vite, and TypeScript
