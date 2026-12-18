@@ -188,6 +188,10 @@ export function ApiMemoryPage() {
     mutationFn: () => api.updateMemory(Number(scenarioId), editingId!, { content: editContent.trim(), importance: Number(editImportance) }),
     onSuccess: () => { setEditingId(null); setEditContent(""); client.invalidateQueries({ queryKey: ["memories", scenarioId] }); },
   });
+  useEffect(() => {
+    setContent(""); setImportance("5"); setEditingId(null); setEditContent(""); setEditImportance("5");
+    add.reset(); del.reset(); edit.reset();
+  }, [scenarioId]);
   const data = rows(memories.data);
   return <div className="api-workspace">
     <section className="panel api-form-panel"><div className="panel-heading"><div><h3>Memory archive</h3><p>Choose a scenario to inspect its saved memories.</p></div></div>
@@ -238,7 +242,7 @@ export function ApiChatPage() {
   return <section className="panel api-chat-panel">
     <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setCharacterId("");setLatestMemories([]);}} />
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestMemories([]);}} />
       <label className="api-field">Character<select value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
@@ -346,7 +350,7 @@ export function ApiWorldStatePage() {
     <section className="panel api-form-panel">
       <div className="panel-heading"><div><h3>Update world state</h3><p>Save a single key/value entry to a scenario.</p></div></div>
       <form className="api-form" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
-        <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v => { setScenarioId(v); save.reset(); }} />
+        <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v => { setScenarioId(v); setKey(""); setValue(""); save.reset(); }} />
         <label>State key<input required value={key} onChange={e => setKey(e.target.value)} placeholder="e.g. current_weather" /></label>
         <label>Value<textarea required rows={3} value={value} onChange={e => setValue(e.target.value)} placeholder="Describe the current value…" /></label>
         <button className="button button-primary" disabled={!scenarioId || !key.trim() || !value.trim() || save.isPending}>{save.isPending ? "Saving…" : "Save world state"}</button>
