@@ -1,24 +1,30 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "../lib/api";
+import ReactMarkdown from "react-markdown";
+import { api, ApiError, type Character, type Scenario, type Message, type ExtractedMemory } from "../lib/api";
 
 type Row = Record<string, unknown>;
-const rows = (value: unknown): Row[] => {
-  if (Array.isArray(value)) return value.filter((x): x is Row => typeof x === "object" && x !== null);
-  if (value && typeof value === "object") {
-    const v = value as Record<string, unknown>;
-    for (const key of ["items", "results", "data", "characters", "scenarios", "memories"]) {
-      if (Array.isArray(v[key])) return (v[key] as unknown[]).filter((x): x is Row => typeof x === "object" && x !== null);
-    }
-  }
-  return [];
-};
+const rows = (value: unknown): Row[] => Array.isArray(value)
+  ? value.filter((x): x is Row => typeof x === "object" && x !== null)
+  : [];
 const idOf = (row: Row) => Number(row.id ?? row.character_id ?? row.scenario_id ?? row.memory_id);
 const labelOf = (row: Row) => String(row.name ?? row.title ?? row.content ?? `Record #${idOf(row)}`);
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : error instanceof Error ? error.message : "Something went wrong.";
 
-function Notice({ children, error = false }: { children: React.ReactNode; error?: boolean }) {
+function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
   return <div role={error ? "alert" : "status"} className={error ? "api-notice api-error" : "api-notice"}>{children}</div>;
+}
+function ScenarioSelect({ scenarios, value, onChange }: { scenarios: Scenario[]; value: string; onChange: (v: string) => void }) {
+  return <label className="api-field">Scenario<select value={value} onChange={e => onChange(e.target.value)}>
+    <option value="">Select scenario</option>{scenarios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+  </select></label>;
+}
+function MessageBubble({ message, characterName }: { message: Message; characterName: string }) {
+  const assistant = message.role === "assistant";
+  return <article className={assistant ? "rp-message rp-message-assistant" : "rp-message rp-message-user"}>
+    <div className="rp-message-meta"><strong>{assistant ? characterName : "You"}</strong><time>{message.created_at}</time></div>
+    <div className="rp-message-content"><ReactMarkdown>{message.content}</ReactMarkdown></div>
+  </article>;
 }
 
 export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
@@ -54,7 +60,6 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
       {query.isError && <Notice error>{errorText(query.error)}. Check the API URL, network tunnel and backend availability.</Notice>}
       {query.isSuccess && data.length === 0 && <div className="api-empty">No records returned by the backend.</div>}
       {data.map((item, index) => <article className="api-record" key={idOf(item) || index}><div><strong>{labelOf(item)}</strong><p>{String(item.description ?? item.personality ?? item.world_rules ?? "No description")}</p></div><span>#{idOf(item) || "—"}</span></article>)}
-      {query.isSuccess && data.length === 0 && query.data && rows(query.data).length === 0 && typeof query.data === "object" && !Array.isArray(query.data) && <Notice>The endpoint responded, but its response shape is not described in the supplied OpenAPI schema. Inspect the backend response model to render these records accurately.</Notice>}
     </section>
   </div>;
 }
@@ -71,7 +76,7 @@ export function ApiMemoryPage() {
   const data = rows(memories.data);
   return <div className="api-workspace">
     <section className="panel api-form-panel"><div className="panel-heading"><div><h3>Memory archive</h3><p>Choose a scenario to inspect its saved memories.</p></div></div>
-      <label className="api-field">Scenario<select value={scenarioId} onChange={e => setScenarioId(e.target.value)}><option value="">Select scenario</option>{rows(scenarios.data).map((s,i) => <option key={idOf(s) || i} value={idOf(s)}>{labelOf(s)}</option>)}</select></label>
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={setScenarioId} />
       {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
       {scenarioId && <form className="api-form" onSubmit={e => { e.preventDefault(); add.mutate(); }}>
         <label>New memory<textarea required rows={3} value={content} onChange={e => setContent(e.target.value)} /></label>
@@ -80,7 +85,7 @@ export function ApiMemoryPage() {
       </form>}
       {add.isError && <Notice error>{errorText(add.error)}</Notice>}
     </section>
-    <section className="panel api-list-panel"><div className="panel-heading"><div><h3>Saved memories</h3><p>{memories.isLoading ? "Loading…" : `${data.length} records`}</p></div></div>
+    <section className="panel api-list-panel"><div className="panel-heading"><div><h3>Saved memories</h3><p>{memories.isLoading ? "Loading…" : `${data.length} records`}</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={() => memories.refetch()}>Refresh</button></div>
       {!scenarioId && <div className="api-empty">Select a scenario to load memories.</div>}
       {memories.isError && <Notice error>{errorText(memories.error)}</Notice>}
       {data.map((m,i) => <article className="api-record" key={idOf(m) || i}><div><strong>{String(m.content ?? labelOf(m))}</strong><p>Importance: {String(m.importance ?? "—")}</p></div><button className="button button-quiet" onClick={() => { const id=idOf(m); if(id && confirm("Delete this memory?")) del.mutate(id); }} disabled={!idOf(m) || del.isPending}>Delete</button></article>)}
@@ -91,23 +96,52 @@ export function ApiMemoryPage() {
 }
 
 export function ApiChatPage() {
+  const client = useQueryClient();
   const [scenarioId,setScenarioId]=useState("");
   const [characterId,setCharacterId]=useState("");
   const [message,setMessage]=useState("");
-  const [reply,setReply]=useState<unknown>(null);
+  const [latestMemories,setLatestMemories]=useState<ExtractedMemory[]>([]);
   const scenarios=useQuery({queryKey:["scenarios"],queryFn:api.listScenarios});
   const characters=useQuery({queryKey:["characters"],queryFn:api.listCharacters});
-  const send=useMutation({mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),onSuccess:r=>{setReply(r);setMessage("");}});
+  const history=useQuery({queryKey:["history",scenarioId],queryFn:()=>api.getHistory(Number(scenarioId)),enabled:Number(scenarioId)>0});
+  const selectedCharacter=characters.data?.find(c=>String(c.id)===characterId);
+  const send=useMutation({
+    mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),
+    onSuccess:async r=>{
+      setMessage(""); setLatestMemories(r.new_memories ?? []);
+      await Promise.all([
+        client.invalidateQueries({queryKey:["history",scenarioId]}),
+        client.invalidateQueries({queryKey:["memories",scenarioId]}),
+      ]);
+      await history.refetch();
+    },
+  });
   return <section className="panel api-chat-panel">
-    <div className="panel-heading"><div><h3>Start a conversation</h3><p>Messages are sent to the FastAPI chat endpoint.</p></div></div>
+    <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
-      <label>Scenario<select value={scenarioId} onChange={e=>setScenarioId(e.target.value)}><option value="">Choose scenario</option>{rows(scenarios.data).map((s,i)=><option key={idOf(s)||i} value={idOf(s)}>{labelOf(s)}</option>)}</select></label>
-      <label>Character<select value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{rows(characters.data).map((c,i)=><option key={idOf(c)||i} value={idOf(c)}>{labelOf(c)}</option>)}</select></label>
-      <label>Your message<textarea rows={4} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Write the next line…" /></label>
-      <button className="button button-primary" disabled={!scenarioId || !characterId || !message.trim() || send.isPending} onClick={()=>send.mutate()}>{send.isPending?"Sending…":"Send message"}</button>
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setLatestMemories([]);}} />
+      <label className="api-field">Character<select value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
+    {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
+    {characters.isError && <Notice error>{errorText(characters.error)}</Notice>}
+    <div className="rp-chat-thread" aria-live="polite">
+      {history.isLoading && <Notice>Loading conversation…</Notice>}
+      {history.isError && <Notice error>{errorText(history.error)}</Notice>}
+      {history.data?.length===0 && <div className="api-empty">No messages yet. Start the scene below.</div>}
+      {(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={selectedCharacter?.name ?? "Character"} />)}
+      {history.data === undefined && !history.isLoading && !scenarioId && <div className="api-empty">Choose a scenario to load its conversation.</div>}
+    </div>
+    {latestMemories.length>0 && <section className="rp-extracted-memories">
+      <strong>New memories detected</strong>
+      {latestMemories.map((m,i)=><div className="rp-extracted-memory" key={`${m.memory_type}-${i}`}><span>{m.memory_type.replace("_"," ")}</span><p>{m.content}</p><small>Importance {m.importance}/10 · Confidence {Math.round(m.confidence*100)}%</small></div>)}
+      <p className="rp-memory-note">These are extraction results, not database records. The saved memory archive has been refreshed.</p>
+    </section>}
+    <form className="rp-composer" onSubmit={e=>{e.preventDefault();send.mutate();}}>
+      <label htmlFor="rp-message">Your message</label>
+      <textarea id="rp-message" rows={3} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Write the next line…" />
+      <div className="rp-composer-footer"><span>Markdown actions supported · no manual history is sent</span><button className="button button-primary" disabled={!scenarioId || !characterId || !message.trim() || send.isPending}>{send.isPending?"Generating…":"Send message"}</button></div>
+    </form>
     {send.isError && <Notice error>{errorText(send.error)}</Notice>}
-    {reply !== null && <div className="api-response"><strong>Backend response</strong><pre>{JSON.stringify(reply,null,2)}</pre></div>}
   </section>;
 }
 
@@ -116,11 +150,12 @@ export function ApiHistoryPage() {
   const scenarios=useQuery({queryKey:["scenarios"],queryFn:api.listScenarios});
   const history=useQuery({queryKey:["history",scenarioId],queryFn:()=>api.getHistory(Number(scenarioId)),enabled:Number(scenarioId)>0});
   return <section className="panel api-list-panel">
-    <div className="panel-heading"><div><h3>Scenario history</h3><p>History is available per scenario in this API.</p></div></div>
-    <label className="api-field">Scenario<select value={scenarioId} onChange={e=>setScenarioId(e.target.value)}><option value="">Select scenario</option>{rows(scenarios.data).map((s,i)=><option key={idOf(s)||i} value={idOf(s)}>{labelOf(s)}</option>)}</select></label>
+    <div className="panel-heading"><div><h3>Scenario history</h3><p>Persisted messages in chronological order.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh</button></div>
+    <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={setScenarioId} />
     {history.isLoading && <Notice>Loading history…</Notice>}
     {history.isError && <Notice error>{errorText(history.error)}</Notice>}
-    {history.data !== undefined && <div className="api-response"><pre>{JSON.stringify(history.data,null,2)}</pre></div>}
+    {scenarioId && history.data?.length===0 && <div className="api-empty">This scenario has no saved messages yet.</div>}
+    <div className="rp-chat-thread rp-history-thread">{(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={`Character #${m.character_id ?? "—"}`} />)}</div>
     {!scenarioId && <div className="api-empty">Select a scenario to retrieve its history.</div>}
   </section>;
 }
