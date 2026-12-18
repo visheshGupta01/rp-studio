@@ -278,7 +278,7 @@ export function ApiChatPage() {
     <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
       <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} disabled={send.isPending} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestReply("");setLatestMemories([]);setMemoryRefreshFailed(false);}} />
-      <label className="api-field">Character<select value={characterId} disabled={send.isPending} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label className="api-field">Character<select value={characterId} disabled={!scenarioId || send.isPending} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
     {characters.isError && <Notice error>{errorText(characters.error)}</Notice>}
@@ -288,8 +288,8 @@ export function ApiChatPage() {
       {history.isLoading && <Notice>Loading conversation…</Notice>}
       {history.isError && <Notice error>{errorText(history.error)}</Notice>}
       {history.data?.length===0 && <div className="api-empty">No messages yet. Start the scene below.</div>}
-      {latestReply && !history.data?.some(item => item.role === "assistant" && item.content === latestReply) && <article className="rp-message rp-message-assistant rp-latest-reply"><div className="rp-message-meta"><strong>{characters.data?.find(character => String(character.id) === characterId)?.name ?? "Character"}</strong><span>Latest reply · history not yet updated</span></div><div className="rp-message-content"><ReactMarkdown>{latestReply}</ReactMarkdown></div></article>}
       {(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={characters.data?.find(character => character.id === m.character_id)?.name ?? (m.character_id ? `Character #${m.character_id}` : "Character")} />)}
+      {latestReply && !history.data?.some(item => item.role === "assistant" && item.content === latestReply) && <article className="rp-message rp-message-assistant rp-latest-reply"><div className="rp-message-meta"><strong>{characters.data?.find(character => String(character.id) === characterId)?.name ?? "Character"}</strong><span>Latest reply · history not yet updated</span></div><div className="rp-message-content"><ReactMarkdown>{latestReply}</ReactMarkdown></div></article>}
       {history.data === undefined && !history.isLoading && !scenarioId && <div className="api-empty">Choose a scenario to load its conversation.</div>}
     </div>
     {memoryRefreshFailed && <Notice>Chat reply succeeded, but saved memories could not be refreshed. Open Memories and retry.</Notice>}
