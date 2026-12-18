@@ -296,4 +296,7 @@ function DataPage({ kind }: { kind: "memories" | "world" | "history" }) {
   return <div className="data-page"><div className="data-intro panel"><div className="data-visual"><div className="data-visual-ring" /><div className="data-visual-icon"><Icon size={30} strokeWidth={1.4} /></div><span className="data-visual-spark">✧</span></div><div className="empty-eyebrow">{details.label}</div><h2>{details.title}</h2><p>{details.body}</p><div className="empty-note"><ShieldCheck size={14} /> {details.hint}</div></div><div className="data-side panel"><div className="data-side-icon"><Database size={17} /></div><strong>Waiting for verified data</strong><p>Frontend views are ready. API integration will be added after inspecting the backend's actual routes and response models.</p><div className="data-side-rule" /><div className="data-side-foot"><span className="status-dot status-idle" /> Not connected</div></div></div>;
 }
 
+void LibraryPage;
+void ChatPage;
+
 export default App;
