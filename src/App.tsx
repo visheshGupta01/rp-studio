@@ -322,8 +322,8 @@ function Dashboard() {
 
       <section className="integration-strip">
         <div className="integration-icon"><FolderKanban size={18} /></div>
-        <div className="integration-copy"><strong>FastAPI API client configured</strong><span>Character, scenario, chat, memory and history views now use the supplied routes.</span></div>
-        <div className="integration-tag"><Clock3 size={13} /> API integration started</div>
+        <div className="integration-copy"><strong>FastAPI API client configured</strong><span>Character, scenario, cast, chat, memory, history, world-state and reset workflows use the supplied routes.</span></div>
+        <div className="integration-tag"><Clock3 size={13} /> API workflows connected</div>
       </section>
     </div>
   );
