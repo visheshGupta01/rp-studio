@@ -11,7 +11,7 @@ The frontend API client is based on the OpenAPI JSON supplied in the project con
 | PATCH | `/characters/{character_id}` | Edit character fields in the character library |
 | GET | `/scenarios` | Scenario library and selectors |
 | POST | `/scenarios` | Create scenario |
-| PATCH | `/scenarios/{scenario_id}` | Update scenario client method |
+| PATCH | `/scenarios/{scenario_id}` | Edit scenario fields in the scenario library |
 | POST | `/scenarios/{scenario_id}/characters` | Add character to scenario client method |
 | PATCH | `/scenarios/{scenario_id}/characters/{character_id}` | Update scenario-specific character state client method |
 | GET/POST | `/scenarios/{scenario_id}/memories` | List and create memories |
