@@ -12,14 +12,14 @@ The frontend API client is based on the OpenAPI JSON supplied in the project con
 | GET | `/scenarios` | Scenario library and selectors |
 | POST | `/scenarios` | Create scenario |
 | PATCH | `/scenarios/{scenario_id}` | Edit scenario fields in the scenario library |
-| POST | `/scenarios/{scenario_id}/characters` | Add character to scenario client method |
-| PATCH | `/scenarios/{scenario_id}/characters/{character_id}` | Update scenario-specific character state client method |
+| POST | `/scenarios/{scenario_id}/characters` | Add a library character to a scenario cast |
+| PATCH | `/scenarios/{scenario_id}/characters/{character_id}` | Edit scenario-specific character state |
 | GET/POST | `/scenarios/{scenario_id}/memories` | List and create memories |
-| PATCH/DELETE | `/scenarios/{scenario_id}/memories/{memory_id}` | Update/delete memory client methods; delete wired in UI |
-| PUT | `/scenarios/{scenario_id}/world/{key}` | Update world-state value client method |
+| PATCH/DELETE | `/scenarios/{scenario_id}/memories/{memory_id}` | Edit and delete saved memories |
+| PUT | `/scenarios/{scenario_id}/world/{key}` | Write a world-state value |
 | POST | `/scenarios/{scenario_id}/chat` | Send chat message |
 | GET | `/scenarios/{scenario_id}/history` | Read scenario history |
-| POST | `/scenarios/{scenario_id}/reset` | Reset scenario client method |
+| POST | `/scenarios/{scenario_id}/reset` | Selectively reset messages, memories, and/or world state |
 
 ## Confirmed response shapes
 
