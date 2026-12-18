@@ -383,3 +383,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a78bfa; outline-offs
   .help-button { display: grid; }
   .topbar-actions { gap: 7px; }
 }
+
+
+.rp-reset-options { display:flex; flex-direction:column; gap:11px; margin:14px 0; padding:13px; border:1px solid var(--border); border-radius:9px; }
+.rp-reset-options legend { padding:0 6px; color:#cfc8e0; font-size:10px; }
+.rp-reset-options label { display:flex; align-items:center; gap:9px; color:#aaa6ba; font-size:10px; cursor:pointer; }
+.rp-reset-options input { accent-color:#a78bfa; }
+.rp-reset-options:disabled { opacity:.55; }
