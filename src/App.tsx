@@ -22,6 +22,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Plus,
+  RefreshCw,
   Search,
   Settings2,
   ShieldCheck,
@@ -134,8 +135,8 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="backend-card">
-            <div className="backend-card-top"><span className={`status-dot ${backend.isSuccess ? "status-online" : backend.isError ? "status-offline" : "status-idle"}`} /><span>{backendLabel}</span><MoreHorizontal size={16} /></div>
-            <p>Connect to your private FastAPI service to load your workspace.</p>
+            <div className="backend-card-top"><span className={`status-dot ${backend.isSuccess ? "status-online" : backend.isError ? "status-offline" : "status-idle"}`} /><span>{backendLabel}</span><button type="button" className="icon-button backend-retry" aria-label="Retry backend connection" title="Retry connection" onClick={() => backend.refetch()} disabled={backend.isFetching}><RefreshCw size={14} /></button></div>
+            <p>{backend.isSuccess ? "Your private FastAPI service is responding." : backend.isError ? "Could not reach FastAPI. Check the URL, SSH tunnel and service." : "Checking your private FastAPI service…"}</p>
             <div className="backend-endpoint"><Database size={12} /><span>FastAPI · {config.apiBaseUrl.replace(/^https?:\/\//, "")}</span></div>
           </div>
           <button className="nav-link settings-link" type="button" disabled title="Settings will be added with the next implementation pass"><Settings2 size={17} /><span>Settings</span></button>
