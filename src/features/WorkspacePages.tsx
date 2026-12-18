@@ -61,7 +61,83 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
       {query.isSuccess && data.length === 0 && <div className="api-empty">No records returned by the backend.</div>}
       {data.map((item, index) => <article className="api-record" key={idOf(item) || index}><div><strong>{labelOf(item)}</strong><p>{String(item.description ?? item.personality ?? item.world_rules ?? "No description")}</p></div><span>#{idOf(item) || "—"}</span></article>)}
     </section>
+    {!character && <ScenarioCharacterManager />}
   </div>;
+}
+
+function ScenarioCharacterManager() {
+  const client = useQueryClient();
+  const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
+  const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
+  const [scenarioId, setScenarioId] = useState("");
+  const [characterId, setCharacterId] = useState("");
+  const [role, setRole] = useState("");
+  const [mood, setMood] = useState("");
+  const [outfit, setOutfit] = useState("");
+  const [goals, setGoals] = useState("");
+  const [background, setBackground] = useState("");
+  const [stateRole, setStateRole] = useState("");
+  const [stateMood, setStateMood] = useState("");
+  const [stateOutfit, setStateOutfit] = useState("");
+  const [stateGoals, setStateGoals] = useState("");
+  const [stateBackground, setStateBackground] = useState("");
+  const add = useMutation({
+    mutationFn: () => api.addCharacter(Number(scenarioId), {
+      character_id: Number(characterId), role, current_mood: mood, current_outfit: outfit,
+      current_goals: goals, scenario_background: background,
+    }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["scenarios"] });
+      setRole(""); setMood(""); setOutfit(""); setGoals(""); setBackground("");
+    },
+  });
+  const update = useMutation({
+    mutationFn: () => api.updateCharacterState(Number(scenarioId), Number(characterId), {
+      role: stateRole || undefined, current_mood: stateMood || undefined,
+      current_outfit: stateOutfit || undefined, current_goals: stateGoals || undefined,
+      scenario_background: stateBackground || undefined,
+    }),
+  });
+  const selectedScenario = scenarios.data?.find(s => String(s.id) === scenarioId);
+  const selectedCharacter = characters.data?.find(ch => String(ch.id) === characterId);
+  return <section className="panel api-form-panel rp-assignment-panel">
+    <div className="panel-heading"><div><h3>Scenario cast</h3><p>Assign a library character and customize their state for this scenario.</p></div></div>
+    <div className="api-form">
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={setScenarioId} />
+      <label>Library character<select value={characterId} onChange={e => setCharacterId(e.target.value)}>
+        <option value="">Select character</option>{(characters.data ?? []).map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}
+      </select></label>
+    </div>
+    {(scenarios.isError || characters.isError) && <Notice error>{errorText(scenarios.error ?? characters.error)}</Notice>}
+    {selectedScenario && selectedCharacter && <>
+      <div className="rp-assignment-divider" />
+      <form className="api-form" onSubmit={e => { e.preventDefault(); add.mutate(); }}>
+        <strong className="rp-subheading">Add {selectedCharacter.name} to {selectedScenario.name}</strong>
+        <label>Scenario role<input value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Best friend" /></label>
+        <label>Current mood<input value={mood} onChange={e => setMood(e.target.value)} /></label>
+        <label>Current outfit<input value={outfit} onChange={e => setOutfit(e.target.value)} /></label>
+        <label>Current goals<textarea rows={2} value={goals} onChange={e => setGoals(e.target.value)} /></label>
+        <label>Scenario background<textarea rows={2} value={background} onChange={e => setBackground(e.target.value)} /></label>
+        <button className="button button-primary" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add character to scenario"}</button>
+      </form>
+      {add.isError && <Notice error>{errorText(add.error)}</Notice>}
+      {add.isSuccess && <Notice>Assignment request succeeded. The backend does not currently expose a route to list assigned characters.</Notice>}
+      <div className="rp-assignment-divider" />
+      <form className="api-form" onSubmit={e => { e.preventDefault(); update.mutate(); }}>
+        <strong className="rp-subheading">Update scenario-specific state</strong>
+        <p className="rp-muted-note">Uses the same scenario and character IDs. Leave fields blank to leave them unchanged.</p>
+        <label>Role<input value={stateRole} onChange={e => setStateRole(e.target.value)} /></label>
+        <label>Mood<input value={stateMood} onChange={e => setStateMood(e.target.value)} /></label>
+        <label>Outfit<input value={stateOutfit} onChange={e => setStateOutfit(e.target.value)} /></label>
+        <label>Goals<textarea rows={2} value={stateGoals} onChange={e => setStateGoals(e.target.value)} /></label>
+        <label>Scenario background<textarea rows={2} value={stateBackground} onChange={e => setStateBackground(e.target.value)} /></label>
+        <button className="button button-quiet" disabled={update.isPending || ![stateRole,stateMood,stateOutfit,stateGoals,stateBackground].some(v => v.trim())}>{update.isPending ? "Updating…" : "Update character state"}</button>
+      </form>
+      {update.isError && <Notice error>{errorText(update.error)}</Notice>}
+      {update.isSuccess && <Notice>Scenario character state updated.</Notice>}
+    </>}
+    {(!selectedScenario || !selectedCharacter) && <div className="api-empty">Select both a scenario and a character to manage the cast.</div>}
+  </section>;
 }
 
 export function ApiMemoryPage() {
