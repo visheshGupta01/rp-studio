@@ -166,7 +166,7 @@ function ScenarioCharacterManager() {
         <label>Current outfit<input value={outfit} onChange={e => setOutfit(e.target.value)} /></label>
         <label>Current goals<textarea rows={2} value={goals} onChange={e => setGoals(e.target.value)} /></label>
         <label>Scenario background<textarea rows={2} value={background} onChange={e => setBackground(e.target.value)} /></label>
-        <button className="button button-primary" disabled={add.isPending}>{add.isPending ? "Adding…" : "Add character to scenario"}</button>
+        <button className="button button-primary" disabled={add.isPending || update.isPending}>{add.isPending ? "Adding…" : "Add character to scenario"}</button>
       </form>
       {add.isError && <Notice error>{errorText(add.error)}</Notice>}
       {add.isSuccess && <Notice>Assignment request succeeded. The backend does not currently expose a route to list assigned characters.</Notice>}
@@ -179,7 +179,7 @@ function ScenarioCharacterManager() {
         <label>Outfit<input value={stateOutfit} onChange={e => setStateOutfit(e.target.value)} /></label>
         <label>Goals<textarea rows={2} value={stateGoals} onChange={e => setStateGoals(e.target.value)} /></label>
         <label>Scenario background<textarea rows={2} value={stateBackground} onChange={e => setStateBackground(e.target.value)} /></label>
-        <button className="button button-quiet" disabled={update.isPending || ![stateRole,stateMood,stateOutfit,stateGoals,stateBackground].some(v => v.trim())}>{update.isPending ? "Updating…" : "Update character state"}</button>
+        <button className="button button-quiet" disabled={add.isPending || update.isPending || ![stateRole,stateMood,stateOutfit,stateGoals,stateBackground].some(v => v.trim())}>{update.isPending ? "Updating…" : "Update character state"}</button>
       </form>
       {update.isError && <Notice error>{errorText(update.error)}</Notice>}
       {update.isSuccess && <Notice>Scenario character state updated.</Notice>}
