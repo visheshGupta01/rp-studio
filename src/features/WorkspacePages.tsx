@@ -224,10 +224,12 @@ export function ApiChatPage() {
   const [message,setMessage]=useState("");
   const [latestReply,setLatestReply]=useState("");
   const [latestMemories,setLatestMemories]=useState<ExtractedMemory[]>([]);
+  const [memoryRefreshFailed,setMemoryRefreshFailed]=useState(false);
   const scenarios=useQuery({queryKey:["scenarios"],queryFn:api.listScenarios});
   const characters=useQuery({queryKey:["characters"],queryFn:api.listCharacters});
   const history=useQuery({queryKey:["history",scenarioId],queryFn:()=>api.getHistory(Number(scenarioId)),enabled:Number(scenarioId)>0});
   const send=useMutation({
+    onMutate: () => { setLatestReply(""); setLatestMemories([]); setMemoryRefreshFailed(false); },
     mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),
     onSuccess:async r=>{
       setMessage(""); setLatestReply(r.response); setLatestMemories(r.new_memories ?? []);
@@ -237,6 +239,8 @@ export function ApiChatPage() {
       ]);
       if (memoryResult.status === "fulfilled") {
         client.setQueryData(["memories",scenarioId], memoryResult.value);
+      } else {
+        setMemoryRefreshFailed(true);
       }
       await history.refetch();
     },
@@ -244,7 +248,7 @@ export function ApiChatPage() {
   return <section className="panel api-chat-panel">
     <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} disabled={send.isPending} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestReply("");setLatestMemories([]);}} />
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} disabled={send.isPending} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestReply("");setLatestMemories([]);setMemoryRefreshFailed(false);}} />
       <label className="api-field">Character<select value={characterId} disabled={send.isPending} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
@@ -259,10 +263,11 @@ export function ApiChatPage() {
       {(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={characters.data?.find(character => character.id === m.character_id)?.name ?? (m.character_id ? `Character #${m.character_id}` : "Character")} />)}
       {history.data === undefined && !history.isLoading && !scenarioId && <div className="api-empty">Choose a scenario to load its conversation.</div>}
     </div>
+    {memoryRefreshFailed && <Notice>Chat reply succeeded, but saved memories could not be refreshed. Open Memories and retry.</Notice>}
     {latestMemories.length>0 && <section className="rp-extracted-memories">
       <strong>New memories detected</strong>
       {latestMemories.map((m,i)=><div className="rp-extracted-memory" key={`${m.memory_type}-${i}`}><span>{m.memory_type.replace("_"," ")}</span><p>{m.content}</p><small>Importance {m.importance}/10 · Confidence {Math.round(m.confidence*100)}%</small></div>)}
-      <p className="rp-memory-note">These are extraction results, not database records. The saved memory archive has been refreshed.</p>
+      <p className="rp-memory-note">These are extraction results, not database records.</p>
     </section>}
     <form className="rp-composer" onSubmit={e=>{e.preventDefault();send.mutate();}}>
       <label htmlFor="rp-message">Your message</label>
