@@ -39,14 +39,22 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${config.apiBaseUrl.replace(/\/$/, "")}${path}`, {
-    ...init,
-    headers: { Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${config.apiBaseUrl.replace(/\/$/, "")}${path}`, {
+      ...init,
+      headers: { Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
+    });
+  } catch {
+    throw new ApiError("Could not reach the FastAPI backend. Check the configured URL, network access, and SSH tunnel.", 0);
+  }
   const raw = await response.text();
   let data: unknown = null;
   if (raw) { try { data = JSON.parse(raw); } catch { data = raw; } }
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new ApiError("The backend could not complete this request. Try again or check the backend logs.", response.status);
+    }
     const detail = typeof data === "object" && data !== null && "detail" in data
       ? String((data as { detail: unknown }).detail) : `Request failed (${response.status})`;
     throw new ApiError(detail, response.status);
