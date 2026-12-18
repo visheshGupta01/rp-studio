@@ -4,7 +4,7 @@ A frontend application for immersive roleplay sessions, character and scenario m
 
 ## Project status
 
-This repository contains the frontend product specification and integration guidance. It is not a claim that the backend already implements every described endpoint or feature. Backend capabilities must be inspected and verified before integration.
+The React frontend foundation and first FastAPI integration pass are implemented. Character/scenario list and create views, scenario memory management, chat submission, and scenario history now call the routes in the supplied OpenAPI document. The full product is not yet complete; see the API contract for missing backend capabilities and response-schema limitations.
 
 ## Documentation
 
@@ -21,7 +21,7 @@ cp .env.example .env
 npm run dev
 ```
 
-The Vite development server prints its local URL in the terminal. The current UI is a backend-aware foundation: it intentionally displays empty/unconnected states until the real FastAPI contract is inspected and integrated.
+The Vite development server prints its local URL in the terminal. The frontend uses the supplied FastAPI contract. Set `VITE_API_BASE_URL` to the reachable backend URL (for example, an SSH-forwarded localhost port).
 
 ## Technology direction
 
