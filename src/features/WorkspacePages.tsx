@@ -14,8 +14,8 @@ const errorText = (error: unknown) => error instanceof ApiError ? error.message 
 function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
   return <div role={error ? "alert" : "status"} className={error ? "api-notice api-error" : "api-notice"}>{children}</div>;
 }
-function ScenarioSelect({ scenarios, value, onChange }: { scenarios: Scenario[]; value: string; onChange: (v: string) => void }) {
-  return <label className="api-field">Scenario<select value={value} onChange={e => onChange(e.target.value)}>
+function ScenarioSelect({ scenarios, value, onChange, disabled = false }: { scenarios: Scenario[]; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return <label className="api-field">Scenario<select value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
     <option value="">Select scenario</option>{scenarios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
   </select></label>;
 }
@@ -135,8 +135,8 @@ function ScenarioCharacterManager() {
   return <section className="panel api-form-panel rp-assignment-panel">
     <div className="panel-heading"><div><h3>Scenario cast</h3><p>Assign a library character and customize their state for this scenario.</p></div></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v => { setScenarioId(v); setCharacterId(""); clearCastFields(); }} />
-      <label>Library character<select value={characterId} onChange={e => { setCharacterId(e.target.value); clearCastFields(); }}>
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} disabled={add.isPending || update.isPending} onChange={v => { setScenarioId(v); setCharacterId(""); clearCastFields(); }} />
+      <label>Library character<select value={characterId} disabled={add.isPending || update.isPending} onChange={e => { setCharacterId(e.target.value); clearCastFields(); }}>
         <option value="">Select character</option>{(characters.data ?? []).map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}
       </select></label>
     </div>
@@ -200,9 +200,10 @@ export function ApiMemoryPage() {
       {scenarioId && <form className="api-form" onSubmit={e => { e.preventDefault(); add.mutate(); }}>
         <label>New memory<textarea required rows={3} value={content} onChange={e => setContent(e.target.value)} /></label>
         <label>Importance (1–10)<input type="number" min="1" max="10" value={importance} onChange={e => setImportance(e.target.value)} /></label>
-        <button className="button button-primary" disabled={!content.trim() || add.isPending}>Save memory</button>
+        <button className="button button-primary" disabled={!content.trim() || add.isPending}>{add.isPending ? "Saving…" : "Save memory"}</button>
       </form>}
       {add.isError && <Notice error>{errorText(add.error)}</Notice>}
+      {add.isSuccess && <Notice>Memory saved successfully.</Notice>}
     </section>
     <section className="panel api-list-panel"><div className="panel-heading"><div><h3>Saved memories</h3><p>{memories.isLoading ? "Loading…" : `${data.length} records`}</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={() => memories.refetch()}>Refresh</button></div>
       {!scenarioId && <div className="api-empty">Select a scenario to load memories.</div>}
@@ -243,8 +244,8 @@ export function ApiChatPage() {
   return <section className="panel api-chat-panel">
     <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestReply("");setLatestMemories([]);}} />
-      <label className="api-field">Character<select value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} disabled={send.isPending} onChange={v=>{setScenarioId(v);setCharacterId("");setMessage("");setLatestReply("");setLatestMemories([]);}} />
+      <label className="api-field">Character<select value={characterId} disabled={send.isPending} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
     {characters.isError && <Notice error>{errorText(characters.error)}</Notice>}
@@ -265,7 +266,7 @@ export function ApiChatPage() {
     </section>}
     <form className="rp-composer" onSubmit={e=>{e.preventDefault();send.mutate();}}>
       <label htmlFor="rp-message">Your message</label>
-      <textarea id="rp-message" rows={3} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Write the next line…" />
+      <textarea id="rp-message" rows={3} disabled={send.isPending} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Write the next line…" />
       <div className="rp-composer-footer"><span>Markdown actions supported · no manual history is sent</span><button className="button button-primary" disabled={!scenarioId || !characterId || !message.trim() || send.isPending}>{send.isPending?"Generating…":"Send message"}</button></div>
     </form>
     {send.isError && <Notice error>{errorText(send.error)}</Notice>}
