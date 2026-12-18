@@ -109,10 +109,11 @@ export function ApiChatPage() {
     mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),
     onSuccess:async r=>{
       setMessage(""); setLatestMemories(r.new_memories ?? []);
-      await Promise.all([
+      const [, savedMemories] = await Promise.all([
         client.invalidateQueries({queryKey:["history",scenarioId]}),
-        client.invalidateQueries({queryKey:["memories",scenarioId]}),
+        api.getMemories(Number(scenarioId)),
       ]);
+      client.setQueryData(["memories",scenarioId], savedMemories);
       await history.refetch();
     },
   });
