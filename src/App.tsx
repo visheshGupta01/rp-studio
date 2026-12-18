@@ -134,7 +134,7 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="backend-card">
-            <div className="backend-card-top"><span className="status-dot status-idle" /><span>{backendLabel}</span><MoreHorizontal size={16} /></div>
+            <div className="backend-card-top"><span className={`status-dot ${backend.isSuccess ? "status-online" : backend.isError ? "status-offline" : "status-idle"}`} /><span>{backendLabel}</span><MoreHorizontal size={16} /></div>
             <p>Connect to your private FastAPI service to load your workspace.</p>
             <div className="backend-endpoint"><Database size={12} /><span>FastAPI · {config.apiBaseUrl.replace(/^https?:\/\//, "")}</span></div>
           </div>
@@ -188,6 +188,7 @@ function App() {
 }
 
 function Dashboard() {
+  const backend = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters, retry: false, staleTime: 30_000 });
   const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
   const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
   const characterValue = characters.isLoading ? "…" : characters.isError ? "!" : String(characters.data?.length ?? 0);
