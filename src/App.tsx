@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Activity,
   ArrowDownRight,
@@ -31,7 +32,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useUiStore } from "./store/ui-store";
 import { config } from "./lib/config";
@@ -89,6 +90,15 @@ const pageMeta: Record<string, { eyebrow: string; title: string; description: st
 function App() {
   const location = useLocation();
   const { mobileNavOpen, setMobileNavOpen } = useUiStore();
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearchOpen(value => !value); }
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const backend = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters, retry: false, staleTime: 30_000 });
   const backendLabel = backend.isSuccess ? "Backend connected" : backend.isError ? "Backend unreachable" : "Checking backend…";
   const current = pageMeta[location.pathname] ?? pageMeta["/"];
@@ -153,7 +163,7 @@ function App() {
           <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
           <div className="breadcrumb"><span>RP Studio</span><span className="crumb-slash">/</span><strong>{current.title}</strong></div>
           <div className="topbar-actions">
-            <button className="search-trigger" type="button" disabled title="Search will be enabled when workspace data is connected"><Search size={15} /><span>Search anything</span><kbd><Command size={10} /> K</kbd></button>
+            <button className="search-trigger" type="button" onClick={() => setSearchOpen(true)} aria-haspopup="dialog" aria-expanded={searchOpen}><Search size={15} /><span>Search anything</span><kbd><Command size={10} /> K</kbd></button>
             <span className="topbar-divider" />
             <button className="icon-button help-button" aria-label="Help"><CircleHelp size={18} /></button>
             <div className="topbar-avatar">V</div>
@@ -184,8 +194,32 @@ function App() {
           </div>
         </div>
       </main>
+      {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} />}
     </div>
   );
+}
+
+function GlobalSearch({ onClose }: { onClose: () => void }) {
+  const [term, setTerm] = useState("");
+  const navigate = useNavigate();
+  const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
+  const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
+  const normalized = term.trim().toLowerCase();
+  const characterResults = (characters.data ?? []).filter(item => !normalized || `${item.name} ${item.description} ${item.personality}`.toLowerCase().includes(normalized));
+  const scenarioResults = (scenarios.data ?? []).filter(item => !normalized || `${item.name} ${item.description} ${item.location}`.toLowerCase().includes(normalized));
+  const go = (path: string) => { navigate(path); onClose(); };
+  return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="rp-search-dialog" role="dialog" aria-modal="true" aria-label="Search workspace">
+      <div className="rp-search-input"><Search size={18} /><input autoFocus value={term} onChange={event => setTerm(event.target.value)} placeholder="Search characters and scenarios…" /><button type="button" className="button button-quiet" onClick={onClose}>Esc</button></div>
+      {characters.isError && <p className="rp-muted-note">Character search unavailable: {characters.error instanceof Error ? characters.error.message : "Request failed"}</p>}
+      {scenarios.isError && <p className="rp-muted-note">Scenario search unavailable: {scenarios.error instanceof Error ? scenarios.error.message : "Request failed"}</p>}
+      <div className="rp-search-results">
+        <div className="rp-search-group"><span>CHARACTERS</span>{characterResults.slice(0,6).map(item => <button type="button" key={item.id} onClick={() => go("/characters")}><Users size={15} /><span><strong>{item.name}</strong><small>{item.description || "Open character library"}</small></span><ArrowRight size={14} /></button>)}{!characters.isLoading && characterResults.length===0 && <p>No matching characters.</p>}</div>
+        <div className="rp-search-group"><span>SCENARIOS</span>{scenarioResults.slice(0,6).map(item => <button type="button" key={item.id} onClick={() => go("/scenarios")}><Film size={15} /><span><strong>{item.name}</strong><small>{item.description || item.location || "Open scenario library"}</small></span><ArrowRight size={14} /></button>)}{!scenarios.isLoading && scenarioResults.length===0 && <p>No matching scenarios.</p>}</div>
+      </div>
+      <div className="rp-search-footer">Search uses your private FastAPI library endpoints.</div>
+    </section>
+  </div>;
 }
 
 function Dashboard() {
