@@ -253,7 +253,7 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
   const go = (path: string) => { navigate(path); onClose(); };
   return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section ref={dialogRef} tabIndex={-1} className="rp-search-dialog" role="dialog" aria-modal="true" aria-label="Search workspace">
-      <div className="rp-search-input"><Search size={18} /><input autoFocus aria-label="Search characters and scenarios" value={term} onChange={event => setTerm(event.target.value)} placeholder="Search characters and scenarios…" /><button type="button" className="button button-quiet" onClick={onClose}>Esc</button></div>
+      <div className="rp-search-input"><Search size={18} /><input aria-label="Search characters and scenarios" value={term} onChange={event => setTerm(event.target.value)} placeholder="Search characters and scenarios…" /><button type="button" className="button button-quiet" onClick={onClose}>Esc</button></div>
       {characters.isError && <p className="rp-muted-note">Character search unavailable: {characters.error instanceof Error ? characters.error.message : "Request failed"}</p>}
       {scenarios.isError && <p className="rp-muted-note">Scenario search unavailable: {scenarios.error instanceof Error ? scenarios.error.message : "Request failed"}</p>}
       <div className="rp-search-results">
