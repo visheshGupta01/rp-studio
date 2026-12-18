@@ -266,8 +266,8 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
 }
 
 function Dashboard() {
-  const backend = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters, retry: false, staleTime: 30_000 });
-  const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
+  const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters, retry: false, staleTime: 30_000 });
+  const backend = characters;
   const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
   const characterValue = characters.isLoading ? "…" : characters.isError ? "!" : String(characters.data?.length ?? 0);
   const scenarioValue = scenarios.isLoading ? "…" : scenarios.isError ? "!" : String(scenarios.data?.length ?? 0);
