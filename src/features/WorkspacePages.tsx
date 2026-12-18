@@ -40,6 +40,12 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [extra, setExtra] = useState("");
+  const [appearance, setAppearance] = useState("");
+  const [speechStyle, setSpeechStyle] = useState("");
+  const [background, setBackground] = useState("");
+  const [baseGoals, setBaseGoals] = useState("");
+  const [location, setLocation] = useState("");
+  const [currentTime, setCurrentTime] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValues, setEditValues] = useState<Record<string, string>>({});
   const editFields = character
@@ -53,9 +59,9 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
   });
   const mutation = useMutation({
     mutationFn: () => character
-      ? api.createCharacter({ name: name.trim(), description, personality: extra })
-      : api.createScenario({ name: name.trim(), description, world_rules: extra }),
-    onSuccess: () => { setName(""); setDescription(""); setExtra(""); client.invalidateQueries({ queryKey }); },
+      ? api.createCharacter({ name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}), ...(appearance.trim() ? { appearance: appearance.trim() } : {}), ...(extra.trim() ? { personality: extra.trim() } : {}), ...(speechStyle.trim() ? { speech_style: speechStyle.trim() } : {}), ...(background.trim() ? { background: background.trim() } : {}), ...(baseGoals.trim() ? { base_goals: baseGoals.trim() } : {}) })
+      : api.createScenario({ name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}), ...(extra.trim() ? { world_rules: extra.trim() } : {}), ...(location.trim() ? { location: location.trim() } : {}), ...(currentTime.trim() ? { current_time: currentTime.trim() } : {}) }),
+    onSuccess: () => { setName(""); setDescription(""); setExtra(""); setAppearance(""); setSpeechStyle(""); setBackground(""); setBaseGoals(""); setLocation(""); setCurrentTime(""); client.invalidateQueries({ queryKey }); },
   });
   const data = rows(query.data);
   return <div className="api-workspace">
@@ -65,6 +71,15 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
         <label>Name<input required value={name} onChange={e => setName(e.target.value)} placeholder={character ? "Character name" : "Scenario name"} /></label>
         <label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} /></label>
         <label>{character ? "Personality" : "World rules"}<textarea value={extra} onChange={e => setExtra(e.target.value)} rows={2} /></label>
+        {character ? <>
+          <label>Appearance<textarea rows={2} value={appearance} onChange={e => setAppearance(e.target.value)} /></label>
+          <label>Speech style<textarea rows={2} value={speechStyle} onChange={e => setSpeechStyle(e.target.value)} /></label>
+          <label>Background<textarea rows={2} value={background} onChange={e => setBackground(e.target.value)} /></label>
+          <label>Base goals<textarea rows={2} value={baseGoals} onChange={e => setBaseGoals(e.target.value)} /></label>
+        </> : <>
+          <label>Location<input value={location} onChange={e => setLocation(e.target.value)} /></label>
+          <label>Current time<input value={currentTime} onChange={e => setCurrentTime(e.target.value)} placeholder="e.g. Friday evening" /></label>
+        </>}
         <button className="button button-primary" disabled={!name.trim() || mutation.isPending}>{mutation.isPending ? "Saving…" : `Create ${character ? "character" : "scenario"}`}</button>
       </form>
       {mutation.isError && <Notice error>{errorText(mutation.error)}</Notice>}
