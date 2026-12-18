@@ -8,7 +8,7 @@ The frontend API client is based on the OpenAPI JSON supplied in the project con
 |---|---|---|
 | GET | `/characters` | Character library |
 | POST | `/characters` | Create character |
-| PATCH | `/characters/{character_id}` | Update character client method |
+| PATCH | `/characters/{character_id}` | Edit character fields in the character library |
 | GET | `/scenarios` | Scenario library and selectors |
 | POST | `/scenarios` | Create scenario |
 | PATCH | `/scenarios/{scenario_id}` | Update scenario client method |
