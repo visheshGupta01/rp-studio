@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { api, ApiError, type Scenario, type Message, type ExtractedMemory, type CharacterUpdate, type ScenarioUpdate } from "../lib/api";
@@ -249,7 +249,7 @@ export function ApiChatPage() {
       {history.isLoading && <Notice>Loading conversation…</Notice>}
       {history.isError && <Notice error>{errorText(history.error)}</Notice>}
       {history.data?.length===0 && <div className="api-empty">No messages yet. Start the scene below.</div>}
-      {(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={selectedCharacter?.name ?? "Character"} />)}
+      {(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={characters.data?.find(character => character.id === m.character_id)?.name ?? (m.character_id ? `Character #${m.character_id}` : "Character")} />)}
       {history.data === undefined && !history.isLoading && !scenarioId && <div className="api-empty">Choose a scenario to load its conversation.</div>}
     </div>
     {latestMemories.length>0 && <section className="rp-extracted-memories">
@@ -269,6 +269,7 @@ export function ApiChatPage() {
 export function ApiHistoryPage() {
   const [scenarioId,setScenarioId]=useState("");
   const scenarios=useQuery({queryKey:["scenarios"],queryFn:api.listScenarios});
+  const characters=useQuery({queryKey:["characters"],queryFn:api.listCharacters});
   const history=useQuery({queryKey:["history",scenarioId],queryFn:()=>api.getHistory(Number(scenarioId)),enabled:Number(scenarioId)>0});
   return <section className="panel api-list-panel">
     <div className="panel-heading"><div><h3>Scenario history</h3><p>Persisted messages in chronological order.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh</button></div>
@@ -276,7 +277,7 @@ export function ApiHistoryPage() {
     {history.isLoading && <Notice>Loading history…</Notice>}
     {history.isError && <Notice error>{errorText(history.error)}</Notice>}
     {scenarioId && history.data?.length===0 && <div className="api-empty">This scenario has no saved messages yet.</div>}
-    <div className="rp-chat-thread rp-history-thread">{(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={`Character #${m.character_id ?? "—"}`} />)}</div>
+    <div className="rp-chat-thread rp-history-thread">{(history.data ?? []).map(m=><MessageBubble key={m.id} message={m} characterName={characters.data?.find(character => character.id === m.character_id)?.name ?? (m.character_id ? `Character #${m.character_id}` : "Character")} />)}</div>
     {!scenarioId && <div className="api-empty">Select a scenario to retrieve its history.</div>}
     <ScenarioResetPanel scenarioId={scenarioId} onReset={() => history.refetch()} />
   </section>;
@@ -302,6 +303,12 @@ function ScenarioResetPanel({ scenarioId, onReset }: { scenarioId: string; onRes
       setClearMessages(false); setClearMemories(false); setClearWorldState(false);
     },
   });
+  useEffect(() => {
+    setClearMessages(false);
+    setClearMemories(false);
+    setClearWorldState(false);
+    reset.reset();
+  }, [scenarioId]);
   const selected = [
     clearMessages && "conversation messages",
     clearMemories && "saved memories",
