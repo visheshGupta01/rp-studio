@@ -8,9 +8,9 @@ export interface Scenario {
   id: number; name: string; description: string; world_rules: string;
   location: string; current_time: string; created_at: string;
 }
-export type CharacterCreate = Omit<Character, "id"> & { name: string };
+export type CharacterCreate = { name: string; description?: string; appearance?: string; personality?: string; speech_style?: string; background?: string; base_goals?: string };
 export type CharacterUpdate = Partial<CharacterCreate>;
-export type ScenarioCreate = Omit<Scenario, "id" | "created_at"> & { name: string };
+export type ScenarioCreate = { name: string; description?: string; world_rules?: string; location?: string; current_time?: string };
 export type ScenarioUpdate = Partial<ScenarioCreate>;
 export type AddCharacter = {
   character_id: number; role?: string; current_mood?: string; current_outfit?: string;
