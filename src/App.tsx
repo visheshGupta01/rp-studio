@@ -33,6 +33,7 @@ import {
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useUiStore } from "./store/ui-store";
 import { config } from "./lib/config";
+import { ApiLibraryPage, ApiMemoryPage, ApiChatPage, ApiHistoryPage } from "./features/WorkspacePages";
 
 const navigation = [
   { label: "Overview", path: "/", icon: Gauge, section: "WORKSPACE" },
@@ -166,12 +167,12 @@ function App() {
             </div>
             <Routes>
               <Route path="/" element={<Dashboard />} />
-              <Route path="/characters" element={<LibraryPage kind="characters" />} />
-              <Route path="/scenarios" element={<LibraryPage kind="scenarios" />} />
-              <Route path="/chat" element={<ChatPage />} />
-              <Route path="/memories" element={<DataPage kind="memories" />} />
+              <Route path="/characters" element={<ApiLibraryPage kind="characters" />} />
+              <Route path="/scenarios" element={<ApiLibraryPage kind="scenarios" />} />
+              <Route path="/chat" element={<ApiChatPage />} />
+              <Route path="/memories" element={<ApiMemoryPage />} />
               <Route path="/world-state" element={<DataPage kind="world" />} />
-              <Route path="/history" element={<DataPage kind="history" />} />
+              <Route path="/history" element={<ApiHistoryPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             <footer className="page-footer"><span>RP STUDIO <span className="footer-dot">·</span> PRIVATE BY DESIGN</span><span>Frontend foundation <span className="footer-dot">·</span> v0.1.0</span></footer>
@@ -233,8 +234,8 @@ function Dashboard() {
 
       <section className="integration-strip">
         <div className="integration-icon"><FolderKanban size={18} /></div>
-        <div className="integration-copy"><strong>Next step: connect the real API contract</strong><span>Once the backend's OpenAPI schema is available, workspace data and actions can be wired safely.</span></div>
-        <div className="integration-tag"><Clock3 size={13} /> Integration pending</div>
+        <div className="integration-copy"><strong>FastAPI API client configured</strong><span>Character, scenario, chat, memory and history views now use the supplied routes.</span></div>
+        <div className="integration-tag"><Clock3 size={13} /> API integration started</div>
       </section>
     </div>
   );
