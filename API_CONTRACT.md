@@ -21,11 +21,16 @@ The frontend API client is based on the OpenAPI JSON supplied in the project con
 | GET | `/scenarios/{scenario_id}/history` | Read scenario history |
 | POST | `/scenarios/{scenario_id}/reset` | Reset scenario client method |
 
-## Schema facts and limitations
+## Confirmed response shapes
 
-The supplied OpenAPI defines request bodies for the operations above, including CharacterCreate/Update, ScenarioCreate/Update, AddCharacter, CharacterStateUpdate, MemoryCreate/Update, MessageCreate, WorldStateUpdate and ResetScenario.
+The frontend uses the concrete response examples supplied after the original OpenAPI document:
 
-**Important:** Every successful response schema in the supplied document is an empty object (`{}`). The frontend therefore cannot reliably infer record identifiers, response fields, message formats, or exact list envelopes from this document. The UI currently uses defensive response handling and displays raw chat/history payloads where applicable. Confirm actual response examples or add response models to OpenAPI before polishing those views or generating strict response types.
+- `GET /characters` returns `Character[]` with `id`, `name`, `description`, `appearance`, `personality`, `speech_style`, `background`, and `base_goals`.
+- `GET /scenarios` returns `Scenario[]` with `id`, `name`, `description`, `world_rules`, `location`, `current_time`, and `created_at`. It does not include assigned characters, memories, relationships, or world-state entries.
+- `POST /scenarios/{scenario_id}/chat` accepts `{ character_id, message }` and returns `{ response, new_memories }`. Extracted memories include `content`, `memory_type`, `source`, `importance`, and `confidence`; they are extraction results, not persisted memory IDs.
+- `GET /scenarios/{scenario_id}/history` returns chronological `Message[]` records with `id`, `scenario_id`, `character_id`, `role`, `content`, and `created_at`. Empty history is an empty array; a missing scenario returns 404.
+- Chat is non-streaming. The backend owns conversation context; the frontend sends only the new message and refreshes history and saved memories after a successful turn.
+- The frontend does not expect `state_changes` in chat responses because the unified state analyzer is not yet integrated.
 
 ## Backend gaps visible in the supplied schema
 
@@ -33,9 +38,10 @@ The supplied OpenAPI defines request bodies for the operations above, including 
 - No GET endpoint for a single character or scenario.
 - No GET endpoint to read current world-state entries; only keyed PUT is declared.
 - No GET endpoint to read scenario-character assignments and no remove-assignment endpoint.
-- No global chat/session listing endpoint; history is scoped to a scenario.
+- No global chat/session listing endpoint; history is scoped to a scenario, so dashboard conversation totals cannot be computed.
 - No health/readiness endpoint is declared, so the UI must not claim a verified service-health status.
-- Reset is supported, but its exact persistence semantics should be confirmed before exposing a destructive UI action.
+- No global memory-count endpoint is declared; memories can only be fetched per scenario.
+- Reset is exposed with an explicit browser confirmation and independently selected clear flags. Confirm its exact persistence semantics against the live backend before production use.
 
 ## Safety and integration rules
 
