@@ -31,8 +31,10 @@ import {
   X,
 } from "lucide-react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useUiStore } from "./store/ui-store";
 import { config } from "./lib/config";
+import { api } from "./lib/api";
 import { ApiLibraryPage, ApiMemoryPage, ApiChatPage, ApiHistoryPage, ApiWorldStatePage } from "./features/WorkspacePages";
 
 const navigation = [
@@ -184,6 +186,11 @@ function App() {
 }
 
 function Dashboard() {
+  const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
+  const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
+  const characterValue = characters.isLoading ? "…" : characters.isError ? "!" : String(characters.data.length);
+  const scenarioValue = scenarios.isLoading ? "…" : scenarios.isError ? "!" : String(scenarios.data.length);
+  const libraryNote = characters.isError || scenarios.isError ? "Check backend connection" : "Live API count";
   return (
     <div className="dashboard-content">
       <section className="welcome-banner">
@@ -203,15 +210,15 @@ function Dashboard() {
       </section>
 
       <div className="section-heading">
-        <div><h2>Your workspace</h2><p>Live data will appear here after connecting the backend.</p></div>
+        <div><h2>Your workspace</h2><p>Counts are fetched from the live character and scenario endpoints.</p></div>
         <span className="section-note"><ShieldCheck size={13} /> No demo data</span>
       </div>
 
       <section className="metric-grid">
-        <MetricCard icon={Users} label="Characters" value="—" note="Not loaded" accent="violet" />
-        <MetricCard icon={Film} label="Scenarios" value="—" note="Not loaded" accent="blue" />
-        <MetricCard icon={MessageCircle} label="Conversations" value="—" note="Not loaded" accent="amber" />
-        <MetricCard icon={Brain} label="Memories" value="—" note="Not loaded" accent="green" />
+        <MetricCard icon={Users} label="Characters" value={characterValue} note={libraryNote} accent="violet" />
+        <MetricCard icon={Film} label="Scenarios" value={scenarioValue} note={libraryNote} accent="blue" />
+        <MetricCard icon={MessageCircle} label="Conversations" value="—" note="No global API endpoint" accent="amber" />
+        <MetricCard icon={Brain} label="Memories" value="—" note="Scenario-specific API only" accent="green" />
       </section>
 
       <div className="dashboard-lower">
