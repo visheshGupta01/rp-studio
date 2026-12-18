@@ -1,0 +1,299 @@
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowRight,
+  AudioLines,
+  BookOpen,
+  Bot,
+  Brain,
+  Check,
+  ChevronDown,
+  CircleHelp,
+  Clock3,
+  Command,
+  Compass,
+  Database,
+  Film,
+  FolderKanban,
+  Gauge,
+  Ghost,
+  History,
+  Layers3,
+  Menu,
+  MessageCircle,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  WandSparkles,
+  X,
+} from "lucide-react";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useUiStore } from "./store/ui-store";
+import { config } from "./lib/config";
+
+const navigation = [
+  { label: "Overview", path: "/", icon: Gauge, section: "WORKSPACE" },
+  { label: "Characters", path: "/characters", icon: Users },
+  { label: "Scenarios", path: "/scenarios", icon: Film },
+  { label: "Chat", path: "/chat", icon: MessageCircle },
+  { label: "Memories", path: "/memories", icon: Brain, section: "STORY DATA" },
+  { label: "World state", path: "/world-state", icon: Layers3 },
+  { label: "History", path: "/history", icon: History },
+];
+
+const pageMeta: Record<string, { eyebrow: string; title: string; description: string }> = {
+  "/": {
+    eyebrow: "YOUR CREATIVE WORKSPACE",
+    title: "Your stories start here.",
+    description: "A quiet space to build worlds, shape characters, and let stories unfold.",
+  },
+  "/characters": {
+    eyebrow: "CAST & PERSONAS",
+    title: "Character library",
+    description: "Create, refine, and organize the personalities that bring your stories to life.",
+  },
+  "/scenarios": {
+    eyebrow: "WORLDS & SETTINGS",
+    title: "Scenario library",
+    description: "Set the scene, define the premise, and bring the right characters together.",
+  },
+  "/chat": {
+    eyebrow: "LIVE SESSION",
+    title: "The conversation",
+    description: "An immersive space for your next scene. Your sessions will appear here when connected.",
+  },
+  "/memories": {
+    eyebrow: "LONG-TERM CONTEXT",
+    title: "Memory studio",
+    description: "Review the details and story context your roleplay sessions retain.",
+  },
+  "/world-state": {
+    eyebrow: "SCENE CONTINUITY",
+    title: "World state",
+    description: "Keep track of the evolving details that make a fictional world feel consistent.",
+  },
+  "/history": {
+    eyebrow: "PAST SESSIONS",
+    title: "Conversation history",
+    description: "Return to earlier scenes and pick up a story where it left off.",
+  },
+};
+
+function App() {
+  const location = useLocation();
+  const { mobileNavOpen, setMobileNavOpen } = useUiStore();
+  const current = pageMeta[location.pathname] ?? pageMeta["/"];
+
+  return (
+    <div className="app-frame">
+      {mobileNavOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
+      <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
+        <div className="brand-row">
+          <div className="brand-mark"><WandSparkles size={19} strokeWidth={2.2} /></div>
+          <div className="brand-copy">
+            <span className="brand-name">rp studio</span>
+            <span className="brand-caption">LOCAL STORY ENGINE</span>
+          </div>
+          <button className="icon-button sidebar-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X size={17} /></button>
+        </div>
+
+        <div className="workspace-switcher">
+          <div className="workspace-avatar">R</div>
+          <div className="workspace-copy"><strong>Personal workspace</strong><span>Private environment</span></div>
+          <ChevronDown size={15} className="muted-icon" />
+        </div>
+
+        <nav className="main-nav" aria-label="Main navigation">
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.path}>
+                {item.section && <div className="nav-section">{item.section}</div>}
+                <NavLink
+                  to={item.path}
+                  end={item.path === "/"}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={({ isActive }) => `nav-link ${isActive ? "nav-link-active" : ""}`}
+                >
+                  <Icon size={17} strokeWidth={1.8} />
+                  <span>{item.label}</span>
+                  {item.path === "/chat" && <span className="nav-live-dot" />}
+                </NavLink>
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="backend-card">
+            <div className="backend-card-top"><span className="status-dot status-idle" /><span>Backend not connected</span><MoreHorizontal size={16} /></div>
+            <p>Connect to your private FastAPI service to load your workspace.</p>
+            <div className="backend-endpoint"><Database size={12} /><span>FastAPI · {config.apiBaseUrl.replace(/^https?:\/\//, "")}</span></div>
+          </div>
+          <button className="nav-link settings-link" type="button" disabled title="Settings will be added with the next implementation pass"><Settings2 size={17} /><span>Settings</span></button>
+          <div className="profile-row">
+            <div className="profile-avatar">V</div>
+            <div className="profile-copy"><strong>Local user</strong><span>Personal workspace</span></div>
+            <MoreHorizontal size={17} className="muted-icon" />
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-panel">
+        <header className="topbar">
+          <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu size={19} /></button>
+          <div className="breadcrumb"><span>RP Studio</span><span className="crumb-slash">/</span><strong>{current.title}</strong></div>
+          <div className="topbar-actions">
+            <button className="search-trigger" type="button" disabled title="Search will be enabled when workspace data is connected"><Search size={15} /><span>Search anything</span><kbd><Command size={10} /> K</kbd></button>
+            <span className="topbar-divider" />
+            <button className="icon-button help-button" aria-label="Help"><CircleHelp size={18} /></button>
+            <div className="topbar-avatar">V</div>
+          </div>
+        </header>
+
+        <div className="page-scroll">
+          <div className="page-container">
+            <div className="page-heading">
+              <div>
+                <div className="eyebrow"><span className="eyebrow-line" />{current.eyebrow}</div>
+                <h1>{current.title}</h1>
+                <p>{current.description}</p>
+              </div>
+              {location.pathname !== "/chat" && <div className="heading-status"><span className="status-dot status-idle" /> Waiting for backend</div>}
+            </div>
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/characters" element={<LibraryPage kind="characters" />} />
+              <Route path="/scenarios" element={<LibraryPage kind="scenarios" />} />
+              <Route path="/chat" element={<ChatPage />} />
+              <Route path="/memories" element={<DataPage kind="memories" />} />
+              <Route path="/world-state" element={<DataPage kind="world" />} />
+              <Route path="/history" element={<DataPage kind="history" />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <footer className="page-footer"><span>RP STUDIO <span className="footer-dot">·</span> PRIVATE BY DESIGN</span><span>Frontend foundation <span className="footer-dot">·</span> v0.1.0</span></footer>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Dashboard() {
+  return (
+    <div className="dashboard-content">
+      <section className="welcome-banner">
+        <div className="welcome-orb orb-one" /><div className="welcome-orb orb-two" />
+        <div className="welcome-content">
+          <div className="banner-kicker"><Sparkles size={13} /> A WORLD OF YOUR OWN</div>
+          <h2>Every great story<br /><span>has a beginning.</span></h2>
+          <p>Your creative space is ready. Connect your local engine to bring your characters, worlds, and conversations into focus.</p>
+          <div className="banner-actions"><NavLink to="/characters" className="button button-primary">Explore workspace <ArrowRight size={15} /></NavLink><NavLink to="/scenarios" className="button button-quiet">Browse scenarios</NavLink></div>
+        </div>
+        <div className="banner-art" aria-hidden="true">
+          <div className="art-ring ring-a" /><div className="art-ring ring-b" /><div className="art-center"><Ghost size={39} strokeWidth={1.1} /></div>
+          <div className="art-chip chip-top"><AudioLines size={14} /> STORY ENGINE</div>
+          <div className="art-chip chip-bottom"><span className="status-dot status-idle" /> AWAITING CONNECTION</div>
+          <div className="art-star star-a">✳</div><div className="art-star star-b">✦</div>
+        </div>
+      </section>
+
+      <div className="section-heading">
+        <div><h2>Your workspace</h2><p>Live data will appear here after connecting the backend.</p></div>
+        <span className="section-note"><ShieldCheck size={13} /> No demo data</span>
+      </div>
+
+      <section className="metric-grid">
+        <MetricCard icon={Users} label="Characters" value="—" note="Not loaded" accent="violet" />
+        <MetricCard icon={Film} label="Scenarios" value="—" note="Not loaded" accent="blue" />
+        <MetricCard icon={MessageCircle} label="Conversations" value="—" note="Not loaded" accent="amber" />
+        <MetricCard icon={Brain} label="Memories" value="—" note="Not loaded" accent="green" />
+      </section>
+
+      <div className="dashboard-lower">
+        <section className="panel quick-panel">
+          <div className="panel-heading"><div><h3>Pick up a thread</h3><p>Jump into any part of your creative process.</p></div><Compass size={18} className="panel-heading-icon" /></div>
+          <div className="quick-links">
+            <QuickLink icon={Users} title="Shape a character" detail="Build your cast and personas" to="/characters" />
+            <QuickLink icon={Film} title="Set the scene" detail="Create a world and premise" to="/scenarios" />
+            <QuickLink icon={MessageCircle} title="Start a conversation" detail="Enter the immersive chat space" to="/chat" />
+            <QuickLink icon={Brain} title="Review story memory" detail="Explore retained context" to="/memories" />
+          </div>
+        </section>
+        <section className="panel connection-panel">
+          <div className="panel-heading"><div><h3>System connection</h3><p>Your local services, at a glance.</p></div><Activity size={18} className="panel-heading-icon" /></div>
+          <div className="service-row"><div className="service-icon"><Database size={16} /></div><div className="service-copy"><strong>FastAPI backend</strong><span>{config.apiBaseUrl}</span></div><span className="service-status"><i /> Offline</span></div>
+          <div className="service-row"><div className="service-icon"><Bot size={16} /></div><div className="service-copy"><strong>Inference engine</strong><span>Managed by FastAPI</span></div><span className="service-status service-muted"><i /> Unverified</span></div>
+          <div className="connection-foot"><ShieldCheck size={14} /><span>Inference stays behind your private backend. The browser never connects to it directly.</span></div>
+        </section>
+      </div>
+
+      <section className="integration-strip">
+        <div className="integration-icon"><FolderKanban size={18} /></div>
+        <div className="integration-copy"><strong>Next step: connect the real API contract</strong><span>Once the backend's OpenAPI schema is available, workspace data and actions can be wired safely.</span></div>
+        <div className="integration-tag"><Clock3 size={13} /> Integration pending</div>
+      </section>
+    </div>
+  );
+}
+
+function MetricCard({ icon: Icon, label, value, note, accent }: { icon: typeof Users; label: string; value: string; note: string; accent: string }) {
+  return <div className="metric-card"><div className={`metric-icon metric-${accent}`}><Icon size={17} /></div><div className="metric-label">{label}</div><div className="metric-bottom"><strong>{value}</strong><span>{note}</span></div></div>;
+}
+
+function QuickLink({ icon: Icon, title, detail, to }: { icon: typeof Users; title: string; detail: string; to: string }) {
+  return <NavLink to={to} className="quick-link"><div className="quick-link-icon"><Icon size={17} /></div><div className="quick-link-copy"><strong>{title}</strong><span>{detail}</span></div><ArrowDownRight size={16} className="quick-arrow" /></NavLink>;
+}
+
+function LibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
+  const isCharacters = kind === "characters";
+  const Icon = isCharacters ? Users : Film;
+  return (
+    <div className="library-content">
+      <div className="toolbar-row">
+        <div className="filter-placeholder"><Search size={15} /><span>Search {kind}...</span></div>
+        <button className="button button-disabled" disabled title="Create actions will be enabled after the backend API is verified"><Plus size={15} /> New {isCharacters ? "character" : "scenario"}</button>
+      </div>
+      <div className="empty-state panel">
+        <div className="empty-illustration"><div className="empty-orbit orbit-one" /><div className="empty-orbit orbit-two" /><div className="empty-icon"><Icon size={27} strokeWidth={1.5} /></div><span className="empty-spark spark-left">✦</span><span className="empty-spark spark-right">✳</span></div>
+        <div className="empty-eyebrow">YOUR LIBRARY AWAITS</div>
+        <h2>No {kind} loaded yet</h2>
+        <p>This space will show your saved {kind}. Connect the FastAPI backend and verify its data contract to load and manage your real records.</p>
+        <div className="empty-note"><ShieldCheck size={14} /> No placeholder records have been created.</div>
+      </div>
+    </div>
+  );
+}
+
+function ChatPage() {
+  return (
+    <div className="chat-layout">
+      <aside className="chat-sessions panel">
+        <div className="chat-session-heading"><div><strong>Sessions</strong><span>Conversation list</span></div><button className="icon-button" disabled aria-label="New session" title="Available after API integration"><Plus size={17} /></button></div>
+        <div className="session-empty"><MessageCircle size={20} /><span>Your sessions will appear here.</span></div>
+        <div className="session-footer"><span className="status-dot status-idle" /> Backend connection required</div>
+      </aside>
+      <section className="chat-main panel">
+        <div className="chat-topline"><div className="chat-scene-icon"><WandSparkles size={16} /></div><div><strong>New scene</strong><span>Waiting for a scenario</span></div><button className="icon-button" disabled aria-label="Chat options"><MoreHorizontal size={18} /></button></div>
+        <div className="chat-welcome"><div className="chat-welcome-icon"><Sparkles size={23} /></div><span className="empty-eyebrow">THE NEXT CHAPTER</span><h2>Where should<br />the story go?</h2><p>Choose a scenario and characters to begin. Your conversation will be powered by the private FastAPI service.</p><div className="chat-prerequisites"><span><Check size={13} /> Private backend only</span><span><Check size={13} /> Persistent session history</span><span><Check size={13} /> Context-aware memory</span></div></div>
+        <div className="chat-composer"><div className="composer-input"><span>Connect the backend to start writing...</span><button disabled aria-label="Send message"><ArrowRight size={16} /></button></div><div className="composer-caption"><span><ShieldCheck size={12} /> Your messages stay within your configured backend.</span><span>Markdown supported</span></div></div>
+      </section>
+    </div>
+  );
+}
+
+function DataPage({ kind }: { kind: "memories" | "world" | "history" }) {
+  const details = {
+    memories: { icon: Brain, label: "MEMORY ARCHIVE", title: "Your story context lives here", body: "Saved memories and long-term context will be displayed once the backend's memory schema and read operations are verified.", hint: "Memory records are not being generated or fabricated." },
+    world: { icon: Layers3, label: "WORLD CONTINUITY", title: "The world is ready to take shape", body: "Scene details, character presence, and world-state attributes will appear here when supported by the real backend model.", hint: "Only backend-defined world-state fields will be shown." },
+    history: { icon: History, label: "SESSION ARCHIVE", title: "Every story has a history", body: "Your saved conversations and previous sessions will be listed here after history endpoints are verified.", hint: "No sample conversations have been inserted." },
+  }[kind];
+  const Icon = details.icon;
+  return <div className="data-page"><div className="data-intro panel"><div className="data-visual"><div className="data-visual-ring" /><div className="data-visual-icon"><Icon size={30} strokeWidth={1.4} /></div><span className="data-visual-spark">✧</span></div><div className="empty-eyebrow">{details.label}</div><h2>{details.title}</h2><p>{details.body}</p><div className="empty-note"><ShieldCheck size={14} /> {details.hint}</div></div><div className="data-side panel"><div className="data-side-icon"><Database size={17} /></div><strong>Waiting for verified data</strong><p>Frontend views are ready. API integration will be added after inspecting the backend's actual routes and response models.</p><div className="data-side-rule" /><div className="data-side-foot"><span className="status-dot status-idle" /> Not connected</div></div></div>;
+}
+
+export default App;
