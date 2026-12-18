@@ -219,11 +219,13 @@ export function ApiChatPage() {
     mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),
     onSuccess:async r=>{
       setMessage(""); setLatestMemories(r.new_memories ?? []);
-      const [, savedMemories] = await Promise.all([
+      const [, memoryResult] = await Promise.allSettled([
         client.invalidateQueries({queryKey:["history",scenarioId]}),
         api.getMemories(Number(scenarioId)),
       ]);
-      client.setQueryData(["memories",scenarioId], savedMemories);
+      if (memoryResult.status === "fulfilled") {
+        client.setQueryData(["memories",scenarioId], memoryResult.value);
+      }
       await history.refetch();
     },
   });
