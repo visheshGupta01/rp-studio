@@ -225,7 +225,8 @@ function useDialogFocus<T extends HTMLElement>() {
   return dialogRef;
 }
 
-function HelpDialog({ onClose }: { onClose: () => void }) {\n  const dialogRef = useDialogFocus<HTMLElement>();
+function HelpDialog({ onClose }: { onClose: () => void }) {
+  const dialogRef = useDialogFocus<HTMLElement>();
   return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section ref={dialogRef} tabIndex={-1} className="rp-help-dialog" role="dialog" aria-modal="true" aria-labelledby="rp-help-title">
       <div className="panel-heading"><div><h2 id="rp-help-title">Connect RP Studio</h2><p>Quick setup and troubleshooting for your private backend.</p></div><button type="button" className="button button-quiet" onClick={onClose}>Close</button></div>
@@ -240,7 +241,8 @@ function HelpDialog({ onClose }: { onClose: () => void }) {\n  const dialogRef =
   </div>;
 }
 
-function GlobalSearch({ onClose }: { onClose: () => void }) {\n  const dialogRef = useDialogFocus<HTMLElement>();
+function GlobalSearch({ onClose }: { onClose: () => void }) {
+  const dialogRef = useDialogFocus<HTMLElement>();
   const [term, setTerm] = useState("");
   const navigate = useNavigate();
   const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
