@@ -129,8 +129,8 @@ function ScenarioCharacterManager() {
   return <section className="panel api-form-panel rp-assignment-panel">
     <div className="panel-heading"><div><h3>Scenario cast</h3><p>Assign a library character and customize their state for this scenario.</p></div></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={setScenarioId} />
-      <label>Library character<select value={characterId} onChange={e => setCharacterId(e.target.value)}>
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v => { setScenarioId(v); setCharacterId(""); clearCastFields(); }} />
+      <label>Library character<select value={characterId} onChange={e => { setCharacterId(e.target.value); clearCastFields(); }}>
         <option value="">Select character</option>{(characters.data ?? []).map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}
       </select></label>
     </div>
