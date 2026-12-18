@@ -306,7 +306,6 @@ export function ApiWorldStatePage() {
   const [scenarioId, setScenarioId] = useState("");
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
-  const client = useQueryClient();
   const scenarios = useQuery({ queryKey: ["scenarios"], queryFn: api.listScenarios });
   const save = useMutation({
     mutationFn: () => api.updateWorldState(Number(scenarioId), key.trim(), { value }),
