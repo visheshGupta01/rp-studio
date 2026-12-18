@@ -220,7 +220,6 @@ export function ApiChatPage() {
   const scenarios=useQuery({queryKey:["scenarios"],queryFn:api.listScenarios});
   const characters=useQuery({queryKey:["characters"],queryFn:api.listCharacters});
   const history=useQuery({queryKey:["history",scenarioId],queryFn:()=>api.getHistory(Number(scenarioId)),enabled:Number(scenarioId)>0});
-  const selectedCharacter=characters.data?.find(c=>String(c.id)===characterId);
   const send=useMutation({
     mutationFn:()=>api.chat(Number(scenarioId),{character_id:Number(characterId),message:message.trim()}),
     onSuccess:async r=>{
