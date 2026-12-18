@@ -1,4 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { api, ApiError, type Scenario, type Message, type ExtractedMemory, type CharacterUpdate, type ScenarioUpdate } from "../lib/api";
@@ -37,15 +40,22 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
   const character = kind === "characters";
   const queryKey = [kind];
   const query = useQuery({ queryKey, queryFn: async () => character ? await api.listCharacters() : await api.listScenarios() });
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [extra, setExtra] = useState("");
-  const [appearance, setAppearance] = useState("");
-  const [speechStyle, setSpeechStyle] = useState("");
-  const [background, setBackground] = useState("");
-  const [baseGoals, setBaseGoals] = useState("");
-  const [location, setLocation] = useState("");
-  const [currentTime, setCurrentTime] = useState("");
+  const createSchema = z.object({
+    name: z.string().trim().min(1, "Enter a name.").max(120, "Keep the name under 120 characters."),
+    description: z.string().max(4000, "Keep the description under 4,000 characters."),
+    extra: z.string().max(6000, "Keep this field under 6,000 characters."),
+    appearance: z.string().max(4000, "Keep appearance under 4,000 characters."),
+    speechStyle: z.string().max(4000, "Keep speech style under 4,000 characters."),
+    background: z.string().max(6000, "Keep background under 6,000 characters."),
+    baseGoals: z.string().max(4000, "Keep goals under 4,000 characters."),
+    location: z.string().max(300, "Keep location under 300 characters."),
+    currentTime: z.string().max(120, "Keep current time under 120 characters."),
+  });
+  type CreateValues = z.infer<typeof createSchema>;
+  const { register, handleSubmit, reset: resetCreate, formState: { errors: createErrors } } = useForm<CreateValues>({
+    resolver: zodResolver(createSchema),
+    defaultValues: { name: "", description: "", extra: "", appearance: "", speechStyle: "", background: "", baseGoals: "", location: "", currentTime: "" },
+  });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValues, setEditValues] = useState<Record<string, string>>({});
   const editFields = character
@@ -58,29 +68,29 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
     onSuccess: () => { setEditingId(null); setEditValues({}); client.invalidateQueries({ queryKey }); },
   });
   const mutation = useMutation({
-    mutationFn: () => character
-      ? api.createCharacter({ name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}), ...(appearance.trim() ? { appearance: appearance.trim() } : {}), ...(extra.trim() ? { personality: extra.trim() } : {}), ...(speechStyle.trim() ? { speech_style: speechStyle.trim() } : {}), ...(background.trim() ? { background: background.trim() } : {}), ...(baseGoals.trim() ? { base_goals: baseGoals.trim() } : {}) })
-      : api.createScenario({ name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}), ...(extra.trim() ? { world_rules: extra.trim() } : {}), ...(location.trim() ? { location: location.trim() } : {}), ...(currentTime.trim() ? { current_time: currentTime.trim() } : {}) }),
-    onSuccess: () => { setName(""); setDescription(""); setExtra(""); setAppearance(""); setSpeechStyle(""); setBackground(""); setBaseGoals(""); setLocation(""); setCurrentTime(""); client.invalidateQueries({ queryKey }); },
+    mutationFn: (values: CreateValues) => character
+      ? api.createCharacter({ name: values.name.trim(), ...(values.description.trim() ? { description: values.description.trim() } : {}), ...(values.appearance.trim() ? { appearance: values.appearance.trim() } : {}), ...(values.extra.trim() ? { personality: values.extra.trim() } : {}), ...(values.speechStyle.trim() ? { speech_style: values.speechStyle.trim() } : {}), ...(values.background.trim() ? { background: values.background.trim() } : {}), ...(values.baseGoals.trim() ? { base_goals: values.baseGoals.trim() } : {}) })
+      : api.createScenario({ name: values.name.trim(), ...(values.description.trim() ? { description: values.description.trim() } : {}), ...(values.extra.trim() ? { world_rules: values.extra.trim() } : {}), ...(values.location.trim() ? { location: values.location.trim() } : {}), ...(values.currentTime.trim() ? { current_time: values.currentTime.trim() } : {}) }),
+    onSuccess: () => { resetCreate(); client.invalidateQueries({ queryKey }); },
   });
   const data = rows(query.data);
   return <div className="api-workspace">
     <section className="panel api-form-panel">
       <div className="panel-heading"><div><h3>Create {character ? "character" : "scenario"}</h3><p>Saved directly through your FastAPI backend.</p></div></div>
-      <form className="api-form" onSubmit={e => { e.preventDefault(); mutation.mutate(); }}>
-        <label>Name<input required value={name} onChange={e => setName(e.target.value)} placeholder={character ? "Character name" : "Scenario name"} /></label>
-        <label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} /></label>
-        <label>{character ? "Personality" : "World rules"}<textarea value={extra} onChange={e => setExtra(e.target.value)} rows={2} /></label>
+      <form className="api-form" noValidate onSubmit={handleSubmit(values => mutation.mutate(values))}>
+        <label>Name<input {...register("name")} aria-invalid={Boolean(createErrors.name)} aria-describedby={createErrors.name ? "create-name-error" : undefined} placeholder={character ? "Character name" : "Scenario name"} />{createErrors.name && <span className="rp-field-error" id="create-name-error">{createErrors.name.message}</span>}</label>
+        <label>Description<textarea {...register("description")} rows={2} /></label>
+        <label>{character ? "Personality" : "World rules"}<textarea {...register("extra")} rows={2} /></label>
         {character ? <>
-          <label>Appearance<textarea rows={2} value={appearance} onChange={e => setAppearance(e.target.value)} /></label>
-          <label>Speech style<textarea rows={2} value={speechStyle} onChange={e => setSpeechStyle(e.target.value)} /></label>
-          <label>Background<textarea rows={2} value={background} onChange={e => setBackground(e.target.value)} /></label>
-          <label>Base goals<textarea rows={2} value={baseGoals} onChange={e => setBaseGoals(e.target.value)} /></label>
+          <label>Appearance<textarea rows={2} {...register("appearance")} /></label>
+          <label>Speech style<textarea rows={2} {...register("speechStyle")} /></label>
+          <label>Background<textarea rows={2} {...register("background")} /></label>
+          <label>Base goals<textarea rows={2} {...register("baseGoals")} /></label>
         </> : <>
-          <label>Location<input value={location} onChange={e => setLocation(e.target.value)} /></label>
-          <label>Current time<input value={currentTime} onChange={e => setCurrentTime(e.target.value)} placeholder="e.g. Friday evening" /></label>
+          <label>Location<input {...register("location")} /></label>
+          <label>Current time<input {...register("currentTime")} placeholder="e.g. Friday evening" /></label>
         </>}
-        <button className="button button-primary" disabled={!name.trim() || mutation.isPending}>{mutation.isPending ? "Saving…" : `Create ${character ? "character" : "scenario"}`}</button>
+        <button className="button button-primary" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : `Create ${character ? "character" : "scenario"}`}</button>
       </form>
       {mutation.isError && <Notice error>{errorText(mutation.error)}</Notice>}
       {mutation.isSuccess && <Notice>Saved successfully.</Notice>}
