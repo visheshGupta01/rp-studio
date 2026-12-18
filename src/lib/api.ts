@@ -32,10 +32,41 @@ export interface Message {
 }
 export type ResetScenario = { clear_messages?: boolean; clear_memories?: boolean; clear_world_state?: boolean };
 export type WorldStateUpdate = { value: string };
+export type ImageGenerate = {
+  character_id: number;
+  model?: "auto" | "z-image-turbo" | "flux-klein-4b";
+  mode?: "portrait" | "scene" | "custom";
+  prompt?: string | null;
+  width?: number;
+  height?: number;
+  steps?: number | null;
+  seed?: number | null;
+};
 
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) { super(message); this.name = "ApiError"; this.status = status; }
+}
+
+async function requestBlob(path: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${config.apiBaseUrl.replace(/\\/$/, "")}${path}`, {
+      headers: { Accept: "image/*, application/octet-stream" },
+    });
+  } catch {
+    throw new ApiError("Could not reach the FastAPI backend. Check the configured URL, network access, and SSH tunnel.", 0);
+  }
+  if (!response.ok) {
+    const raw = await response.text();
+    let detail = `Request failed (${response.status})`;
+    try {
+      const parsed = JSON.parse(raw) as { detail?: unknown };
+      if (parsed.detail !== undefined) detail = String(parsed.detail);
+    } catch { /* Keep the HTTP status message for non-JSON errors. */ }
+    throw new ApiError(response.status >= 500 ? "The backend could not retrieve this image. Check the backend logs." : detail, response.status);
+  }
+  return response.blob();
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
