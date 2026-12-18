@@ -88,6 +88,8 @@ const pageMeta: Record<string, { eyebrow: string; title: string; description: st
 function App() {
   const location = useLocation();
   const { mobileNavOpen, setMobileNavOpen } = useUiStore();
+  const backend = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters, retry: false, staleTime: 30_000 });
+  const backendLabel = backend.isSuccess ? "Backend connected" : backend.isError ? "Backend unreachable" : "Checking backend…";
   const current = pageMeta[location.pathname] ?? pageMeta["/"];
 
   return (
@@ -132,7 +134,7 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="backend-card">
-            <div className="backend-card-top"><span className="status-dot status-idle" /><span>Backend not connected</span><MoreHorizontal size={16} /></div>
+            <div className="backend-card-top"><span className="status-dot status-idle" /><span>{backendLabel}</span><MoreHorizontal size={16} /></div>
             <p>Connect to your private FastAPI service to load your workspace.</p>
             <div className="backend-endpoint"><Database size={12} /><span>FastAPI · {config.apiBaseUrl.replace(/^https?:\/\//, "")}</span></div>
           </div>
@@ -165,7 +167,7 @@ function App() {
                 <h1>{current.title}</h1>
                 <p>{current.description}</p>
               </div>
-              {location.pathname !== "/chat" && <div className="heading-status"><span className="status-dot status-idle" /> Waiting for backend</div>}
+              {location.pathname !== "/chat" && <div className="heading-status"><span className={`status-dot ${backend.isSuccess ? "status-online" : backend.isError ? "status-offline" : "status-idle"}`} /> {backendLabel}</div>}
             </div>
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -233,7 +235,7 @@ function Dashboard() {
         </section>
         <section className="panel connection-panel">
           <div className="panel-heading"><div><h3>System connection</h3><p>Your local services, at a glance.</p></div><Activity size={18} className="panel-heading-icon" /></div>
-          <div className="service-row"><div className="service-icon"><Database size={16} /></div><div className="service-copy"><strong>FastAPI backend</strong><span>{config.apiBaseUrl}</span></div><span className="service-status"><i /> Offline</span></div>
+          <div className="service-row"><div className="service-icon"><Database size={16} /></div><div className="service-copy"><strong>FastAPI backend</strong><span>{config.apiBaseUrl}</span></div><span className={`service-status ${backend.isSuccess ? "service-online" : backend.isError ? "service-offline" : "service-muted"}`}><i /> {backend.isSuccess ? "Reachable" : backend.isError ? "Offline" : "Checking"}</span></div>
           <div className="service-row"><div className="service-icon"><Bot size={16} /></div><div className="service-copy"><strong>Inference engine</strong><span>Managed by FastAPI</span></div><span className="service-status service-muted"><i /> Unverified</span></div>
           <div className="connection-foot"><ShieldCheck size={14} /><span>Inference stays behind your private backend. The browser never connects to it directly.</span></div>
         </section>
