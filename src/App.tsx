@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowDownRight,
@@ -200,10 +200,35 @@ function App() {
 }
 
 
-function HelpDialog({ onClose }: { onClose: () => void }) {
+function useDialogFocus<T extends HTMLElement>() {
+  const dialogRef = useRef<T>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+    (focusable()[0] ?? dialog).focus();
+    const keepFocusInside = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const elements = focusable();
+      if (!elements.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", keepFocusInside);
+    return () => { document.removeEventListener("keydown", keepFocusInside); previousFocus?.focus(); };
+  }, []);
+  return dialogRef;
+}
+
+function HelpDialog({ onClose }: { onClose: () => void }) {\n  const dialogRef = useDialogFocus<HTMLElement>();
   return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="rp-help-dialog" role="dialog" aria-modal="true" aria-labelledby="rp-help-title">
-      <div className="panel-heading"><div><h2 id="rp-help-title">Connect RP Studio</h2><p>Quick setup and troubleshooting for your private backend.</p></div><button type="button" className="button button-quiet" onClick={onClose} autoFocus>Close</button></div>
+    <section ref={dialogRef} tabIndex={-1} className="rp-help-dialog" role="dialog" aria-modal="true" aria-labelledby="rp-help-title">
+      <div className="panel-heading"><div><h2 id="rp-help-title">Connect RP Studio</h2><p>Quick setup and troubleshooting for your private backend.</p></div><button type="button" className="button button-quiet" onClick={onClose}>Close</button></div>
       <div className="rp-help-content">
         <div><strong>1. Start FastAPI</strong><p>Run your FastAPI application on the backend host and confirm it is listening on the configured port.</p></div>
         <div><strong>2. Configure the frontend URL</strong><p>Set <code>VITE_API_BASE_URL</code> in the frontend environment. The current value is:</p><code className="rp-help-endpoint">{config.apiBaseUrl}</code><p>Restart the Vite dev server or rebuild the frontend after changing environment variables.</p></div>
@@ -215,7 +240,7 @@ function HelpDialog({ onClose }: { onClose: () => void }) {
   </div>;
 }
 
-function GlobalSearch({ onClose }: { onClose: () => void }) {
+function GlobalSearch({ onClose }: { onClose: () => void }) {\n  const dialogRef = useDialogFocus<HTMLElement>();
   const [term, setTerm] = useState("");
   const navigate = useNavigate();
   const characters = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters });
@@ -225,7 +250,7 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
   const scenarioResults = (scenarios.data ?? []).filter(item => !normalized || `${item.name} ${item.description} ${item.location}`.toLowerCase().includes(normalized));
   const go = (path: string) => { navigate(path); onClose(); };
   return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="rp-search-dialog" role="dialog" aria-modal="true" aria-label="Search workspace">
+    <section ref={dialogRef} tabIndex={-1} className="rp-search-dialog" role="dialog" aria-modal="true" aria-label="Search workspace">
       <div className="rp-search-input"><Search size={18} /><input autoFocus aria-label="Search characters and scenarios" value={term} onChange={event => setTerm(event.target.value)} placeholder="Search characters and scenarios…" /><button type="button" className="button button-quiet" onClick={onClose}>Esc</button></div>
       {characters.isError && <p className="rp-muted-note">Character search unavailable: {characters.error instanceof Error ? characters.error.message : "Request failed"}</p>}
       {scenarios.isError && <p className="rp-muted-note">Scenario search unavailable: {scenarios.error instanceof Error ? scenarios.error.message : "Request failed"}</p>}
