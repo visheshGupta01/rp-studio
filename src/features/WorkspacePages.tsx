@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { api, ApiError, type Scenario, type Message, type ExtractedMemory } from "../lib/api";
+import { api, ApiError, type Scenario, type Message, type ExtractedMemory, type CharacterUpdate, type ScenarioUpdate } from "../lib/api";
 
 type Row = Record<string, unknown>;
 const rows = (value: unknown): Row[] => Array.isArray(value)
@@ -35,6 +35,17 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [extra, setExtra] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editValues, setEditValues] = useState<Record<string, string>>({});
+  const editFields = character
+    ? [{ key: "name", label: "Name" }, { key: "description", label: "Description" }, { key: "appearance", label: "Appearance" }, { key: "personality", label: "Personality" }, { key: "speech_style", label: "Speech style" }, { key: "background", label: "Background" }, { key: "base_goals", label: "Base goals" }]
+    : [{ key: "name", label: "Name" }, { key: "description", label: "Description" }, { key: "world_rules", label: "World rules" }, { key: "location", label: "Location" }, { key: "current_time", label: "Current time" }];
+  const editMutation = useMutation({
+    mutationFn: () => character
+      ? api.updateCharacter(editingId!, editValues as CharacterUpdate)
+      : api.updateScenario(editingId!, editValues as ScenarioUpdate),
+    onSuccess: () => { setEditingId(null); setEditValues({}); client.invalidateQueries({ queryKey }); },
+  });
   const mutation = useMutation({
     mutationFn: () => character
       ? api.createCharacter({ name: name.trim(), description, personality: extra })
@@ -59,7 +70,17 @@ export function ApiLibraryPage({ kind }: { kind: "characters" | "scenarios" }) {
       {query.isLoading && <Notice>Loading records…</Notice>}
       {query.isError && <Notice error>{errorText(query.error)}. Check the API URL, network tunnel and backend availability.</Notice>}
       {query.isSuccess && data.length === 0 && <div className="api-empty">No records returned by the backend.</div>}
-      {data.map((item, index) => <article className="api-record" key={idOf(item) || index}><div><strong>{labelOf(item)}</strong><p>{String(item.description ?? item.personality ?? item.world_rules ?? "No description")}</p></div><span>#{idOf(item) || "—"}</span></article>)}
+      {data.map((item, index) => <article className="api-record" key={idOf(item) || index}><div><strong>{labelOf(item)}</strong><p>{String(item.description ?? item.personality ?? item.world_rules ?? "No description")}</p></div><span>#{idOf(item) || "—"}</span><button className="button button-quiet" onClick={() => { const id = idOf(item); setEditingId(id); setEditValues(Object.fromEntries(editFields.map(field => [field.key, String(item[field.key] ?? "")]))); editMutation.reset(); }}>Edit</button></article>)}
+      {editingId !== null && <form className="api-form rp-edit-form" onSubmit={e => { e.preventDefault(); editMutation.mutate(); }}>
+        <div className="panel-heading"><div><h3>Edit {character ? "character" : "scenario"} #{editingId}</h3><p>Changes are saved through the existing PATCH endpoint.</p></div><button type="button" className="button button-quiet" onClick={() => { setEditingId(null); setEditValues({}); }}>Cancel</button></div>
+        {editFields.map(field => <label key={field.key}>{field.label}
+          {["description", "appearance", "personality", "speech_style", "background", "base_goals", "world_rules"].includes(field.key)
+            ? <textarea rows={2} value={editValues[field.key] ?? ""} onChange={e => setEditValues(v => ({ ...v, [field.key]: e.target.value }))} />
+            : <input value={editValues[field.key] ?? ""} onChange={e => setEditValues(v => ({ ...v, [field.key]: e.target.value }))} />}
+        </label>)}
+        <button className="button button-primary" disabled={!editValues.name?.trim() || editMutation.isPending}>{editMutation.isPending ? "Saving…" : "Save changes"}</button>
+        {editMutation.isError && <Notice error>{errorText(editMutation.error)}</Notice>}
+      </form>}
     </section>
     {!character && <ScenarioCharacterManager />}
   </div>;
