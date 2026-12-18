@@ -94,11 +94,11 @@ function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearchOpen(value => !value); }
-      if (event.key === "Escape") setSearchOpen(false);
+      if (event.key === "Escape") { if (helpOpen) setHelpOpen(false); else if (searchOpen) setSearchOpen(false); else setMobileNavOpen(false); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [helpOpen, searchOpen, setMobileNavOpen]);
   const backend = useQuery({ queryKey: ["characters"], queryFn: api.listCharacters, retry: false, staleTime: 30_000 });
   const backendLabel = backend.isSuccess ? "Backend connected" : backend.isError ? "Backend unreachable" : "Checking backend…";
   const current = pageMeta[location.pathname] ?? pageMeta["/"];
@@ -203,7 +203,7 @@ function App() {
 function HelpDialog({ onClose }: { onClose: () => void }) {
   return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="rp-help-dialog" role="dialog" aria-modal="true" aria-labelledby="rp-help-title">
-      <div className="panel-heading"><div><h2 id="rp-help-title">Connect RP Studio</h2><p>Quick setup and troubleshooting for your private backend.</p></div><button type="button" className="button button-quiet" onClick={onClose}>Close</button></div>
+      <div className="panel-heading"><div><h2 id="rp-help-title">Connect RP Studio</h2><p>Quick setup and troubleshooting for your private backend.</p></div><button type="button" className="button button-quiet" onClick={onClose} autoFocus>Close</button></div>
       <div className="rp-help-content">
         <div><strong>1. Start FastAPI</strong><p>Run your FastAPI application on the backend host and confirm it is listening on the configured port.</p></div>
         <div><strong>2. Configure the frontend URL</strong><p>Set <code>VITE_API_BASE_URL</code> in the frontend environment. The current value is:</p><code className="rp-help-endpoint">{config.apiBaseUrl}</code><p>Restart the Vite dev server or rebuild the frontend after changing environment variables.</p></div>
@@ -226,7 +226,7 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
   const go = (path: string) => { navigate(path); onClose(); };
   return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="rp-search-dialog" role="dialog" aria-modal="true" aria-label="Search workspace">
-      <div className="rp-search-input"><Search size={18} /><input autoFocus value={term} onChange={event => setTerm(event.target.value)} placeholder="Search characters and scenarios…" /><button type="button" className="button button-quiet" onClick={onClose}>Esc</button></div>
+      <div className="rp-search-input"><Search size={18} /><input autoFocus aria-label="Search characters and scenarios" value={term} onChange={event => setTerm(event.target.value)} placeholder="Search characters and scenarios…" /><button type="button" className="button button-quiet" onClick={onClose}>Esc</button></div>
       {characters.isError && <p className="rp-muted-note">Character search unavailable: {characters.error instanceof Error ? characters.error.message : "Request failed"}</p>}
       {scenarios.isError && <p className="rp-muted-note">Scenario search unavailable: {scenarios.error instanceof Error ? scenarios.error.message : "Request failed"}</p>}
       <div className="rp-search-results">
