@@ -364,3 +364,22 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a78bfa; outline-offs
 .rp-help-endpoint { display:block; overflow-wrap:anywhere; margin-top:8px; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,.06); }
 .rp-help-footer { display:flex; align-items:center; justify-content:space-between; gap:14px; padding-top:16px; border-top:1px solid var(--border,rgba(255,255,255,.1)); }
 .rp-help-footer>span { color:var(--muted,#969bad); font-size:11px; }
+
+
+/* Keep workspace utilities reachable on compact screens. */
+.search-trigger { cursor: pointer; }
+@media (max-width: 620px) {
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+  .search-trigger > span,
+  .search-trigger > kbd { display: none; }
+  .help-button { display: grid; }
+  .topbar-actions { gap: 7px; }
+}
