@@ -3,7 +3,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   AudioLines,
-  BookOpen,
   Bot,
   Brain,
   Check,
