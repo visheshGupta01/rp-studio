@@ -25,7 +25,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Settings2,
   ShieldCheck,
   Sparkles,
   Users,
@@ -91,6 +90,7 @@ function App() {
   const location = useLocation();
   const { mobileNavOpen, setMobileNavOpen } = useUiStore();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearchOpen(value => !value); }
@@ -149,7 +149,6 @@ function App() {
             <p>{backend.isSuccess ? "Your private FastAPI service is responding." : backend.isError ? "Could not reach FastAPI. Check the URL, SSH tunnel and service." : "Checking your private FastAPI service…"}</p>
             <div className="backend-endpoint"><Database size={12} /><span>FastAPI · {config.apiBaseUrl.replace(/^https?:\/\//, "")}</span></div>
           </div>
-          <button className="nav-link settings-link" type="button" disabled title="Settings will be added with the next implementation pass"><Settings2 size={17} /><span>Settings</span></button>
           <div className="profile-row">
             <div className="profile-avatar">V</div>
             <div className="profile-copy"><strong>Local user</strong><span>Personal workspace</span></div>
@@ -165,7 +164,7 @@ function App() {
           <div className="topbar-actions">
             <button className="search-trigger" type="button" onClick={() => setSearchOpen(true)} aria-haspopup="dialog" aria-expanded={searchOpen}><Search size={15} /><span>Search anything</span><kbd><Command size={10} /> K</kbd></button>
             <span className="topbar-divider" />
-            <button className="icon-button help-button" aria-label="Help"><CircleHelp size={18} /></button>
+            <button className="icon-button help-button" aria-label="Help" onClick={() => setHelpOpen(true)}><CircleHelp size={18} /></button>
             <div className="topbar-avatar">V</div>
           </div>
         </header>
@@ -195,8 +194,25 @@ function App() {
         </div>
       </main>
       {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} />}
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
     </div>
   );
+}
+
+
+function HelpDialog({ onClose }: { onClose: () => void }) {
+  return <div className="rp-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="rp-help-dialog" role="dialog" aria-modal="true" aria-labelledby="rp-help-title">
+      <div className="panel-heading"><div><h2 id="rp-help-title">Connect RP Studio</h2><p>Quick setup and troubleshooting for your private backend.</p></div><button type="button" className="button button-quiet" onClick={onClose}>Close</button></div>
+      <div className="rp-help-content">
+        <div><strong>1. Start FastAPI</strong><p>Run your FastAPI application on the backend host and confirm it is listening on the configured port.</p></div>
+        <div><strong>2. Configure the frontend URL</strong><p>Set <code>VITE_API_BASE_URL</code> in the frontend environment. The current value is:</p><code className="rp-help-endpoint">{config.apiBaseUrl}</code><p>Restart the Vite dev server or rebuild the frontend after changing environment variables.</p></div>
+        <div><strong>3. Check network access</strong><p>For remote development, keep your SSH port-forward active and allow the frontend origin in FastAPI CORS settings.</p></div>
+        <div><strong>Keep inference private</strong><p>The browser should call FastAPI only. Never expose the llama.cpp inference port or point the frontend directly at it.</p></div>
+      </div>
+      <div className="rp-help-footer"><span>Backend status is checked through the character-list endpoint.</span><button type="button" className="button button-primary" onClick={() => { onClose(); window.location.reload(); }}>Reload workspace</button></div>
+    </section>
+  </div>;
 }
 
 function GlobalSearch({ onClose }: { onClose: () => void }) {
