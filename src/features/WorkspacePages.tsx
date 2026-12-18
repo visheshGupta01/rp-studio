@@ -19,10 +19,15 @@ function ScenarioSelect({ scenarios, value, onChange }: { scenarios: Scenario[];
     <option value="">Select scenario</option>{scenarios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
   </select></label>;
 }
+function formatTimestamp(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
 function MessageBubble({ message, characterName }: { message: Message; characterName: string }) {
   const assistant = message.role === "assistant";
   return <article className={assistant ? "rp-message rp-message-assistant" : "rp-message rp-message-user"}>
-    <div className="rp-message-meta"><strong>{assistant ? characterName : "You"}</strong><time>{message.created_at}</time></div>
+    <div className="rp-message-meta"><strong>{assistant ? characterName : "You"}</strong><time dateTime={message.created_at}>{formatTimestamp(message.created_at)}</time></div>
     <div className="rp-message-content"><ReactMarkdown>{message.content}</ReactMarkdown></div>
   </article>;
 }
@@ -225,11 +230,13 @@ export function ApiChatPage() {
   return <section className="panel api-chat-panel">
     <div className="panel-heading"><div><h3>Conversation</h3><p>Non-streaming chat · conversation context is managed by the backend.</p></div><button className="button button-quiet" disabled={!scenarioId} onClick={()=>history.refetch()}>Refresh history</button></div>
     <div className="api-form">
-      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setLatestMemories([]);}} />
+      <ScenarioSelect scenarios={scenarios.data ?? []} value={scenarioId} onChange={v=>{setScenarioId(v);setCharacterId("");setLatestMemories([]);}} />
       <label className="api-field">Character<select value={characterId} onChange={e=>setCharacterId(e.target.value)}><option value="">Choose character</option>{(characters.data ?? []).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     {scenarios.isError && <Notice error>{errorText(scenarios.error)}</Notice>}
     {characters.isError && <Notice error>{errorText(characters.error)}</Notice>}
+    {scenarioId && <p className="rp-muted-note">Choose a character already assigned to this scenario. The current backend API cannot list scenario assignments, so assignment must be managed in the Scenarios page.</p>}
+
     <div className="rp-chat-thread" aria-live="polite">
       {history.isLoading && <Notice>Loading conversation…</Notice>}
       {history.isError && <Notice error>{errorText(history.error)}</Notice>}
