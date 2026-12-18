@@ -286,15 +286,6 @@ function ChatPage() {
   );
 }
 
-function DataPage({ kind }: { kind: "memories" | "world" | "history" }) {
-  const details = {
-    memories: { icon: Brain, label: "MEMORY ARCHIVE", title: "Your story context lives here", body: "Saved memories and long-term context will be displayed once the backend's memory schema and read operations are verified.", hint: "Memory records are not being generated or fabricated." },
-    world: { icon: Layers3, label: "WORLD CONTINUITY", title: "The world is ready to take shape", body: "Scene details, character presence, and world-state attributes will appear here when supported by the real backend model.", hint: "Only backend-defined world-state fields will be shown." },
-    history: { icon: History, label: "SESSION ARCHIVE", title: "Every story has a history", body: "Your saved conversations and previous sessions will be listed here after history endpoints are verified.", hint: "No sample conversations have been inserted." },
-  }[kind];
-  const Icon = details.icon;
-  return <div className="data-page"><div className="data-intro panel"><div className="data-visual"><div className="data-visual-ring" /><div className="data-visual-icon"><Icon size={30} strokeWidth={1.4} /></div><span className="data-visual-spark">✧</span></div><div className="empty-eyebrow">{details.label}</div><h2>{details.title}</h2><p>{details.body}</p><div className="empty-note"><ShieldCheck size={14} /> {details.hint}</div></div><div className="data-side panel"><div className="data-side-icon"><Database size={17} /></div><strong>Waiting for verified data</strong><p>Frontend views are ready. API integration will be added after inspecting the backend's actual routes and response models.</p><div className="data-side-rule" /><div className="data-side-foot"><span className="status-dot status-idle" /> Not connected</div></div></div>;
-}
 
 void LibraryPage;
 void ChatPage;
