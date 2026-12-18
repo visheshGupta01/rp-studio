@@ -51,7 +51,7 @@ export class ApiError extends Error {
 async function requestBlob(path: string): Promise<Blob> {
   let response: Response;
   try {
-    response = await fetch(`${config.apiBaseUrl.replace(/\\/$/, "")}${path}`, {
+    response = await fetch(`${config.apiBaseUrl.replace(/\/$/, "")}${path}`, {
       headers: { Accept: "image/*, application/octet-stream" },
     });
   } catch {
