@@ -337,3 +337,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a78bfa; outline-offs
 .service-online i { background:#55c991; }
 .service-offline { color:#e6a0a0; }
 .service-offline i { background:#d98787; }
+
+
+.rp-record-actions { display:flex; align-items:center; gap:8px; }
